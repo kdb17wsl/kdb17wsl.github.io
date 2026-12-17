@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<!-- Chosen Palette: Warm Academic Editorial (Paper Stone #F7F4EE, Crisp Alabaster #FFFFFF, Deep Slate Ink #1F2421, Steel Teal #235D68, Terracotta Amber #B8663B, Sage Olive #5C735B) -->
+<!-- Application Structure Plan: Designed as a task-oriented, 6-view Single Page Application (SPA) with sticky top navigation rather than mirroring sequential report chapters. Views: (1) 总览与范式 (Overview, executive KPIs, interactive rendering-equation decoupling Canvas demo, 5-module CG mapping, year×track publication chart, 2020-2026 evolution strip); (2) PBR 材质与光照 (MatFuse interactive 12-ch VQ & volumetric inpainting simulator + VRAM chart, DreamMat 2-stage physics distillation flow, DiffusionLight timing chart, Table 3 comparison); (3) 3D 几何与可控性 (3-pillar interactive architecture switcher, live procedural 3D wireframe Canvas illustrating Meshtron's 4 control interfaces, polycount/token/COV charts); (4) 基准与算力权衡 (TRELLIS text/image-to-3D interactive Chart.js benchmark + exact delta verifier, Hunyuan3D-2.1 vendor-reported geometry/PBR charts explicitly badged, interactive VRAM/license/PBR deployment filter + VRAM comparison chart); (5) 文献矩阵 (searchable, filterable 19-work library with evidence-tier pills and slide-over detail drawer); (6) 工业生态与展望 (2024-2026 industry timeline, 4-family model matrix, OpenUSD/MaterialX/OpenPBR stack diagram, 5 open challenges accordions). This structure prioritizes comparative decision-making, strict evidence-tier transparency, and active learning of core CG equations. -->
+<!-- Visualization & Content Choices: Report Info -> Goal -> Viz/Presentation Method -> Interaction -> Justification -> Library/Method. (1) Publication span (19 cited works) -> Inform/Change -> Stacked Bar Chart -> Hover tooltip -> Grounded count with zero fabricated scores -> Chart.js Canvas. (2) Rendering equation & baked shading -> Inform/Engage -> Split-sphere real-time lighting Canvas simulation -> Light angle & roughness sliders -> Visually proves why L_i must decouple from albedo f_r -> Native HTML5 Canvas. (3) MatFuse 4-encoder VQ & volumetric inpainting -> Organize/Engage -> 2x2 interactive channel grid + VRAM Bar Chart -> Toggle channel mask/regenerate -> Explains decoupled 12-ch latent editing & high-res VRAM wall -> Tailwind HTML/CSS + Chart.js Canvas. (4) DreamMat 2-stage distillation -> Organize -> Stepwise HTML/CSS pipeline diagram -> Click stage detail -> Clarifies geometry+lighting Context & CSD loop -> Tailwind HTML/CSS. (5) DiffusionLight latency vs DPI -> Compare -> Horizontal Bar Chart -> Hover shows speed vs physics caveat -> Honest comparison of 61s vs 105s vs 453s -> Chart.js Canvas. (6) Native Mesh evolution (1.6K->64K, 9->2 tokens/face, COV) -> Compare -> 3 Bar Charts + live wireframe Canvas demo -> Sliders for face budget, quad ratio, perturbation -> Translates Meshtron control APIs to visual intuition -> Chart.js Canvas + Native HTML5 Canvas. (7) TRELLIS & Hunyuan3D-2.1 benchmarks -> Compare -> Interactive Grouped/Single Metric Bar Charts -> Toggle Task/Metric with exact baseline deltas -> Preserves peer-reviewed vs vendor-reported distinction and missing cells -> Chart.js Canvas. (8) Deployment VRAM & license trade-offs -> Compare/Decide -> Horizontal VRAM Bar Chart + multi-facet filter table -> Filter by VRAM, license, PBR, topology -> Practical pipeline selection -> Chart.js Canvas + Vanilla JS. (9) OpenUSD/MaterialX/OpenPBR stack -> Organize -> Layered HTML/CSS architectural stack -> Click layer notes -> Clean interoperability overview -> Tailwind HTML/CSS. CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 驱动的生成式 PBR 材质与 3D 几何可控性交互综述（2023—2026）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#F7F4EE',
+            sand: '#EFEAE0',
+            line: '#E2DBCE',
+            ink: '#1F2421',
+            graphite: '#565B57',
+            stone: '#848680',
+            tealcg: '#235D68',
+            ambercg: '#B8663B',
+            sagecg: '#5C735B',
+            ochre: '#9C7A2B',
+            rust: '#9E4438'
+          },
+          fontFamily: {
+            serif: ['"Noto Serif SC"', '"Songti SC"', '"STSong"', 'Georgia', 'serif'],
+            sans: ['"Noto Sans SC"', '"PingFang SC"', '"Hiragino Sans GB"', '"Microsoft YaHei"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html, body {
+      background-color: #F7F4EE;
+      color: #1F2421;
+      overflow-x: hidden;
+      font-feature-settings: "tnum" on, "lnum" on;
+    }
+    .chart-container {
+      position: relative;
+      width: 100%;
+      max-width: 720px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 290px;
+      max-height: 390px;
+      overflow: hidden;
+    }
+    @media (min-width: 768px) {
+      .chart-container {
+        height: 330px;
+      }
+    }
+    .chart-container-sm {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 230px;
+      max-height: 290px;
+      overflow: hidden;
+    }
+    @media (min-width: 768px) {
+      .chart-container-sm {
+        height: 255px;
+      }
+    }
+    .chart-container-tall {
+      position: relative;
+      width: 100%;
+      max-width: 780px;
+      margin-left: auto;
+      margin-right: auto;
+      height: 320px;
+      max-height: 410px;
+      overflow: hidden;
+    }
+    @media (min-width: 768px) {
+      .chart-container-tall {
+        height: 365px;
+      }
+    }
+    .canvas-demo {
+      width: 100%;
+      height: 250px;
+      display: block;
+    }
+    @media (min-width: 768px) {
+      .canvas-demo {
+        height: 270px;
+      }
+    }
+    .tab-panel {
+      display: none;
+      animation: fadePanel 0.25s ease-out;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+    @keyframes fadePanel {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .nav-scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .nav-scroll {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    input[type="range"] {
+      accent-color: #235D68;
+    }
+    input[type="range"].accent-amber {
+      accent-color: #B8663B;
+    }
+    .math-display {
+      font-family: Georgia, "Times New Roman", "Noto Serif SC", serif;
+      letter-spacing: 0.02em;
+    }
+    .drawer-backdrop {
+      transition: opacity 0.2s ease;
+    }
+    .drawer-panel {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur border-b border-line">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-2.5">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-8 h-8 rounded-md bg-tealcg text-white flex items-center justify-center font-serif font-bold text-sm shrink-0">CG</span>
+            <div class="min-w-0">
+              <div class="font-serif font-bold text-sm sm:text-base text-ink truncate">生成式 PBR 材质与 3D 几何可控性</div>
+              <div class="text-[11px] text-stone tracking-wide truncate">计算机图形学前沿专题交互综述 · 2023—2026</div>
+            </div>
+          </div>
+          <span class="md:hidden text-[10px] px-2 py-0.5 rounded-full bg-sand text-graphite border border-line shrink-0">截至 2026.12</span>
+        </div>
+
+        <nav id="main-nav" class="nav-scroll flex items-center gap-1 overflow-x-auto pb-0.5 md:pb-0" aria-label="主导航">
+          <button data-tab="overview" class="nav-btn whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors bg-tealcg text-white">总览与范式</button>
+          <button data-tab="material" class="nav-btn whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-graphite hover:bg-sand hover:text-ink">PBR 材质与光照</button>
+          <button data-tab="geometry" class="nav-btn whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-graphite hover:bg-sand hover:text-ink">3D 几何与可控性</button>
+          <button data-tab="benchmarks" class="nav-btn whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-graphite hover:bg-sand hover:text-ink">基准与算力权衡</button>
+          <button data-tab="literature" class="nav-btn whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-graphite hover:bg-sand hover:text-ink">文献矩阵</button>
+          <button data-tab="industry" class="nav-btn whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors text-graphite hover:bg-sand hover:text-ink">工业生态与展望</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+    <section id="tab-overview" class="tab-panel active space-y-8">
+      <div class="bg-white border border-line rounded-xl p-6 sm:p-8 shadow-sm">
+        <div class="flex flex-wrap items-center gap-2 mb-4">
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-tealcg/10 text-tealcg font-medium">CG 期末课程专题综述</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-ambercg/10 text-ambercg font-medium">扩散模型与流匹配</span>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-sand text-graphite">严守证据等级 · 不作臆测外推</span>
+        </div>
+        <h1 class="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-ink leading-tight mb-4">
+          AI 驱动的生成式内容创作与自动化：<br class="hidden sm:inline">PBR 材质解耦与 3D 几何细粒度可控性
+        </h1>
+        <p class="text-sm sm:text-base text-graphite leading-relaxed max-w-4xl">
+          本总览板块凝练了 2023—2026 年计算机图形学内容生成领域的核心范式跃迁。您将在此看到本综述覆盖的文献结构与核心指标、交互式经典渲染方程光照解耦演示，以及传统图形学四大课程模块与现代生成式 AI 的精确映射关系，帮助快速建立全报告的知识坐标。
+        </p>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mt-6">
+          <div class="bg-paper border border-line rounded-lg p-4">
+            <div class="text-xs text-stone mb-1">精析核心顶会文献</div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-tealcg">5 <span class="text-sm font-sans font-normal text-graphite">篇</span></div>
+            <div class="text-[11px] text-graphite mt-1 leading-snug">MatFuse · DreamMat · CLAY · TRELLIS · MeshGPT</div>
+          </div>
+          <div class="bg-paper border border-line rounded-lg p-4">
+            <div class="text-xs text-stone mb-1">纵横串联代表成果</div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-ambercg">19 <span class="text-sm font-sans font-normal text-graphite">项</span></div>
+            <div class="text-[11px] text-graphite mt-1 leading-snug">2020 奠基 → 2026 SIGGRAPH / CVPR 前沿</div>
+          </div>
+          <div class="bg-paper border border-line rounded-lg p-4">
+            <div class="text-xs text-stone mb-1">原生拓扑面数跃迁</div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-sagecg">40×</div>
+            <div class="text-[11px] text-graphite mt-1 leading-snug">1.6K → 64K 三角面（Meshtron 报告）</div>
+          </div>
+          <div class="bg-paper border border-line rounded-lg p-4">
+            <div class="text-xs text-stone mb-1">最快前向重建延迟</div>
+            <div class="font-mono text-2xl sm:text-3xl font-bold text-ink">&lt;0.5<span class="text-sm font-sans font-normal text-graphite">s</span></div>
+            <div class="text-[11px] text-graphite mt-1 leading-snug">TripoSR (A100/6GB，无 PBR 材质)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-white border border-line rounded-xl p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-ambercg"></span>
+            <h2 class="font-serif text-lg font-bold text-ink">材质端范式跃迁</h2>
+          </div>
+          <div class="space-y-2.5 text-sm">
+            <div class="flex items-center gap-2 p-2.5 rounded-lg bg-sand/70 text-graphite">
+              <span class="font-mono text-xs px-1.5 py-0.5 bg-white rounded border border-line">旧</span>
+              <span>二维 RGB 纹理合成（易将外部阴影与高光烘焙入反照率）</span>
+            </div>
+            <div class="text-center text-ambercg font-bold text-xs">↓ 引入几何—光照感知先验与渲染方程约束</div>
+            <div class="flex items-center gap-2 p-2.5 rounded-lg bg-ambercg/10 text-ink border border-ambercg/25">
+              <span class="font-mono text-xs px-1.5 py-0.5 bg-white rounded border border-ambercg/30 text-ambercg">新</span>
+              <span>物理 SVBRDF 蒸馏 → 可解释程序化节点图反演 → 6D 分层多瓣神经材质</span>
+            </div>
+          </div>
+          <p class="text-xs text-stone mt-3 leading-relaxed">
+            代表演进：MatFuse (2024) → DreamMat (2024) → IPMGG / VLM (2025) → StableMaterials &amp; 多瓣神经材质增强 (2026)
+          </p>
+        </div>
+
+        <div class="bg-white border border-line rounded-xl p-6">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-tealcg"></span>
+            <h2 class="font-serif text-lg font-bold text-ink">几何端范式跃迁</h2>
+          </div>
+          <div class="space-y-2.5 text-sm">
+            <div class="flex items-center gap-2 p-2.5 rounded-lg bg-sand/70 text-graphite">
+              <span class="font-mono text-xs px-1.5 py-0.5 bg-white rounded border border-line">旧</span>
+              <span>稠密等值面抽取（边缘失锐、高面数难编辑、缺局部控制）</span>
+            </div>
+            <div class="text-center text-tealcg font-bold text-xs">↓ 结构化潜空间统一解码 + 原生拓扑序列/扩散</div>
+            <div class="flex items-center gap-2 p-2.5 rounded-lg bg-tealcg/10 text-ink border border-tealcg/25">
+              <span class="font-mono text-xs px-1.5 py-0.5 bg-white rounded border border-tealcg/30 text-tealcg">新</span>
+              <span>SLAT 多格式解码与免微调局部编辑 + 可控面数/四边面比例原生网格</span>
+            </div>
+          </div>
+          <p class="text-xs text-stone mt-3 leading-relaxed">
+            代表演进：PolyGen (2020) → 3DShape2VecSet (2023) → CLAY / MeshGPT (2024) → TRELLIS (2025) → Nexus (2026)
+          </p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div class="lg:col-span-7 bg-white border border-line rounded-xl p-6 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h2 class="font-serif text-lg font-bold text-ink">核心物理原理：渲染方程与烘焙阴影演示</h2>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-ambercg/10 text-ambercg">交互 Canvas 概念仿真</span>
+          </div>
+          <div class="bg-paper border border-line rounded-lg px-4 py-2.5 mb-3 text-center overflow-x-auto">
+            <span class="math-display text-sm sm:text-base text-ink whitespace-nowrap">
+              L<sub>o</sub>(<b>x</b>, ω<sub>o</sub>) = ∫<sub>Ω</sub> f<sub>r</sub>(<b>x</b>, ω<sub>i</sub>, ω<sub>o</sub>) · L<sub>i</sub>(<b>x</b>, ω<sub>i</sub>) · (<b>n</b> · ω<sub>i</sub>) dω<sub>i</sub>
+            </span>
+          </div>
+          <p class="text-xs text-graphite mb-3 leading-relaxed">
+            拖动环境光角度滑块观察差异：传统 RGB 预测错误地将入射光 <b>L<sub>i</sub></b> 与余弦衰减 <b>(n·ω<sub>i</sub>)</b> 烘焙入反照率 <b>f<sub>r</sub></b>，换光后阴影僵死；解耦 PBR 材质（如 DreamMat 蒸馏目标）则能在新光照下物理一致重光照。
+          </p>
+          <div class="bg-[#202523] rounded-lg overflow-hidden border border-line mb-3">
+            <canvas id="canvas-lighting-demo" class="canvas-demo"></canvas>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-auto">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-graphite">新环境光入射角度 (ω<sub>i</sub>)</span>
+                <span id="light-angle-val" class="font-mono text-ambercg font-semibold">45°</span>
+              </div>
+              <input id="light-angle-slider" type="range" min="0" max="360" value="45" class="w-full accent-amber cursor-pointer">
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-graphite">材质粗糙度 (Roughness)</span>
+                <span id="roughness-val" class="font-mono text-tealcg font-semibold">0.28</span>
+              </div>
+              <input id="roughness-slider" type="range" min="0.08" max="0.92" step="0.02" value="0.28" class="w-full cursor-pointer">
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white border border-line rounded-xl p-6 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="font-serif text-lg font-bold text-ink">综述纳入文献年份与研究主线</h2>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-sand text-graphite">N = 19 项实录</span>
+          </div>
+          <p class="text-xs text-graphite mb-3 leading-relaxed">
+            直接由本应用内置文献矩阵统计（2020 奠基至 2026 前沿），体现 2024—2025 年多模态 PBR 与可控几何的爆发式增长，不含任何臆测分数。
+          </p>
+          <div class="chart-container flex-1">
+            <canvas id="chart-lit-distribution"></canvas>
+          </div>
+          <div class="text-[11px] text-stone mt-2 text-center">
+            注：2024—2025 年涵盖五篇核心精析论文（CVPR / SIGGRAPH TOG），2026 年含 CVPR/SIGGRAPH 最新正式收录成果。
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-line rounded-xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="font-serif text-lg font-bold text-ink">图形学课程模块 ↔ 生成式突破映射（表 1）</h2>
+            <p class="text-xs text-graphite mt-1">点击下方任一课程模块卡片，展开查看其传统流程瓶颈与现代 AI 计算技术切入点。</p>
+          </div>
+        </div>
+        <div id="course-module-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4"></div>
+        <div id="course-module-detail" class="bg-paper border border-line rounded-lg p-5"></div>
+      </div>
+
+      <div class="bg-sand/70 border border-line rounded-xl p-5">
+        <h3 class="font-serif text-sm font-bold text-ink mb-2">证据层级与诚信声明（贯穿全报告）</h3>
+        <div class="flex flex-wrap gap-2 text-xs">
+          <span class="px-2.5 py-1 rounded-full bg-tealcg/10 text-tealcg border border-tealcg/20">● 同行评审原文：CVPR / SIGGRAPH / TOG / Visual Computer</span>
+          <span class="px-2.5 py-1 rounded-full bg-ochre/10 text-ochre border border-ochre/25">◐ 厂商自报基准：如 Hunyuan3D-2.1 官方表，待独立复现</span>
+          <span class="px-2.5 py-1 rounded-full bg-white text-graphite border border-line">○ 预印本 / 技术报告 / 第三方追踪：标注来源属性</span>
+          <span class="px-2.5 py-1 rounded-full bg-rust/10 text-rust border border-rust/20">△ 数据缺口：公开资料未披露数值处均留空明示</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-material" class="tab-panel space-y-6">
+      <div class="bg-white border border-line rounded-xl p-6 sm:p-7">
+        <span class="text-xs px-2.5 py-0.5 rounded-full bg-ambercg/10 text-ambercg font-medium">专题一 · 材质与光照生成</span>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink mt-2 mb-2">自动化 PBR 材质与光照生成：从二维贴图到物理闭环</h1>
+        <p class="text-sm text-graphite leading-relaxed max-w-4xl">
+          本板块剖析核心文献 <strong>MatFuse</strong>（二维多条件 SVBRDF）与 <strong>DreamMat</strong>（三维光照解耦 PBR 蒸馏），并横向延伸至环境光照探针（<strong>DiffusionLight</strong>）、可解释程序化节点图（<strong>IPMGG / VLM</strong>）以及突破单瓣 GGX 上限的<strong>多瓣神经材质增强</strong>。通过互动通道遮蔽器与性能图，您可以直观理解潜空间解耦与物理重光照之间的工程权衡。
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-white border border-line rounded-xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <span class="text-[11px] font-mono text-ambercg font-semibold">核心 #1 · CVPR 2024 · 同行评审</span>
+              <h2 class="font-serif text-xl font-bold text-ink">MatFuse：多编码器 VQ-VAE 与体积修复编辑</h2>
+            </div>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-tealcg/10 text-tealcg">pp. 8446–8455</span>
+          </div>
+          <p class="text-xs sm:text-sm text-graphite leading-relaxed mb-4">
+            MatFuse 为统计分布迥异的四张 SVBRDF 贴图各配独立编码器与量化器（<code>n_embed=4096</code>，<code>embed_dim=3</code>，下采样 <code>f=8</code>），经渲染损失 <code>VQMaterialLoss</code> 约束通道对齐，形成 <strong>12 通道解耦潜空间</strong>；扩散主干 <code>UNet2DConditionModel</code> 接收 16 通道输入（12 潜 + 4 草图/Canny），特征通道 <code>[256, 512, 1024]</code>，1000 步缩放线性 DDIM。
+          </p>
+
+          <div class="bg-paper border border-line rounded-lg p-4 mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="text-xs font-bold text-ink">互动演示：体积修复（Volumetric Inpainting）通道控制</div>
+              <div class="flex gap-2">
+                <button id="btn-matfuse-reset" class="text-[11px] px-2 py-1 rounded bg-white border border-line text-graphite hover:text-ink">全部保留</button>
+                <button id="btn-matfuse-regen" class="text-[11px] px-2 py-1 rounded bg-ambercg text-white hover:opacity-90">模拟重生成遮蔽通道</button>
+              </div>
+            </div>
+            <p class="text-[11px] text-stone mb-3">点击以下任一 SVBRDF 通道卡片以“遮蔽/解锁”该属性（对应潜空间 3 个通道），体会保留几何法线、仅迭代材质外观的工作流：</p>
+            <div id="matfuse-channels" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+            <div id="matfuse-status" class="mt-3 text-xs text-graphite bg-white border border-line rounded px-3 py-2"></div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+            <div class="bg-sand/60 rounded-lg p-2.5 border border-line">
+              <div class="text-[11px] text-stone">训练材质样本</div>
+              <div class="font-mono font-bold text-sm text-ink">~16 万组</div>
+              <div class="text-[10px] text-stone">140,508 张裁剪</div>
+            </div>
+            <div class="bg-sand/60 rounded-lg p-2.5 border border-line">
+              <div class="text-[11px] text-stone">渲染图总量</div>
+              <div class="font-mono font-bold text-sm text-ink">320 万张</div>
+              <div class="text-[10px] text-stone">5 环境×4 旋转</div>
+            </div>
+            <div class="bg-sand/60 rounded-lg p-2.5 border border-line">
+              <div class="text-[11px] text-stone">全局条件差异</div>
+              <div class="font-mono font-bold text-xs text-ink mt-0.5">CLIP / sBERT</div>
+              <div class="text-[10px] text-stone">论文与代码微调</div>
+            </div>
+            <div class="bg-rust/5 rounded-lg p-2.5 border border-rust/20">
+              <div class="text-[11px] text-rust">证据缺口说明</div>
+              <div class="font-mono font-bold text-xs text-rust mt-0.5">Table 1 缺值</div>
+              <div class="text-[10px] text-stone">优于 TileGen</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white border border-line rounded-xl p-6 flex flex-col">
+          <h3 class="font-serif text-lg font-bold text-ink mb-1">MatFuse 显存开销与专业管线瓶颈</h3>
+          <p class="text-xs text-graphite mb-3 leading-relaxed">
+            虽然仓库最低推理要求标注为 12 GB，但论文实测高分辨率生成显存急剧攀升，且不原生强制无缝平铺（后续同团队 <strong>MatSynth</strong> 4K 数据集借助 8 裁剪 CLIP 相似度阈值 0.9 筛查平稳性）。
+          </p>
+          <div class="chart-container-sm flex-1">
+            <canvas id="chart-matfuse-vram"></canvas>
+          </div>
+          <div class="mt-4 bg-paper border border-line rounded-lg p-3 text-xs text-graphite space-y-1.5">
+            <div><strong class="text-ink">局限：</strong>不原生强制无缝平铺（tileable）；局限于二维贴图空间，无法感知三维网格几何。</div>
+            <div><strong class="text-ink">2026 演进：</strong>同团队 <strong>StableMaterials</strong>（CVPR 2026）引入半监督学习拓展未覆盖材质类别与多样性。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-line rounded-xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <span class="text-[11px] font-mono text-ambercg font-semibold">核心 #2 · ACM TOG / SIGGRAPH 2024 · 同行评审</span>
+            <h2 class="font-serif text-xl font-bold text-ink">DreamMat：几何与光照感知的两阶段物理 PBR 蒸馏</h2>
+          </div>
+          <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-rust/10 text-rust">RTX 4090 首次预渲染 ~15 分钟</span>
+        </div>
+        <p class="text-xs sm:text-sm text-graphite leading-relaxed mb-4">
+          为解决二维扩散先验缺乏光照上下文导致反照率“烘焙阴影”的病灶，DreamMat 将环境光条件显式注入 SD v2.1 + ControlNet，再配合蒙特卡洛渲染与 CSD 损失反向蒸馏三维网格材质。点击各阶段步骤查看具体训练与工程细节：
+        </p>
+
+        <div id="dreammat-steps" class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4"></div>
+        <div id="dreammat-detail" class="bg-paper border border-line rounded-lg p-4 text-xs sm:text-sm text-graphite"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bg-white border border-line rounded-xl p-6 flex flex-col">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h3 class="font-serif text-lg font-bold text-ink">HDR 光照探针耗时对照（DiffusionLight）</h3>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-ochre/10 text-ochre">后续对照实验</span>
+          </div>
+          <p class="text-xs text-graphite mb-3 leading-relaxed">
+            <strong>DiffusionLight</strong>（CVPR 2024 Oral）通过 SDXL + LoRA 曝光包围（EV0 / EV-5）修复虚拟铬球并合成 HDR。在 512×256 球面坐标对照评测中速度领先，但报告提示其仅“视觉合理”，严格物理一致性弱于优化基线。
+          </p>
+          <div class="chart-container-sm flex-1">
+            <canvas id="chart-diffusionlight"></canvas>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6 bg-white border border-line rounded-xl p-6 flex flex-col gap-3">
+          <h3 class="font-serif text-lg font-bold text-ink">延伸突破：程序化可解释性与多瓣光学表达</h3>
+          <div class="p-4 rounded-lg bg-paper border border-line">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-ink">IPMGG（The Visual Computer 2025）</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-tealcg/10 text-tealcg">开源 · 同行评审</span>
+            </div>
+            <p class="text-xs text-graphite leading-relaxed">
+              基于 DiffMat v2 统计先验拆分细粒度节点类别（如 <code>blend_add</code> / <code>blend_multiply</code>），两阶段由逐节点 SD 适配器预测节点类型与掩码，再经 DiffMat 优化参数。输出<strong>分辨率无关、逐节点可编辑</strong>。
+            </p>
+          </div>
+          <div class="p-4 rounded-lg bg-paper border border-line">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-ink">VLM 程序合成（arXiv:2501.18623v2, 2025）</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-sand text-graphite">预印本</span>
+            </div>
+            <p class="text-xs text-graphite leading-relaxed">
+              将 Blender 节点图转为 Python 代码，大模型演化构造 <strong>50.4K</strong> 个结构不同程序（&gt;30× 原始库，另施加 10× 参数扰动）。微调 <strong>CLIP ViT/L-14 + LLaMA 3 8B + MLP</strong>，结合小概率随机接受后优化。
+            </p>
+          </div>
+          <div class="p-4 rounded-lg bg-ambercg/5 border border-ambercg/25">
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-sm text-ink">多瓣神经材质增强（NVIDIA, SIGGRAPH 2026）</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-ambercg/15 text-ambercg">2026 前沿</span>
+            </div>
+            <p class="text-xs text-graphite leading-relaxed">
+              突破既有单一 GGX 波瓣数据限制，以程序化数据增强生成灰尘、清漆等<strong>分层多瓣（layered multi-lobe）材质</strong>，统一编码至<strong>共享 6D 潜空间</strong>神经材质表示。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-line rounded-xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-serif text-lg font-bold text-ink">六类材质与光照生成方案横向对比（表 3）</h3>
+            <p class="text-xs text-graphite mt-0.5">按输出表征筛选比较物理重光照能力、编辑粒度、算力开销与局限性。</p>
+          </div>
+          <div id="mat-table-filters" class="flex flex-wrap gap-1.5">
+            <button data-filter="all" class="mat-filter-btn px-2.5 py-1 text-xs rounded-md bg-ambercg text-white">全部 (6)</button>
+            <button data-filter="bitmap" class="mat-filter-btn px-2.5 py-1 text-xs rounded-md bg-sand text-graphite hover:text-ink">贴图 / 探针</button>
+            <button data-filter="procedural" class="mat-filter-btn px-2.5 py-1 text-xs rounded-md bg-sand text-graphite hover:text-ink">程序化节点</button>
+            <button data-filter="neural" class="mat-filter-btn px-2.5 py-1 text-xs rounded-md bg-sand text-graphite hover:text-ink">神经潜空间</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto border border-line rounded-lg">
+          <table class="w-full text-left border-collapse min-w-[820px] text-xs">
+            <thead class="bg-sand text-ink">
+              <tr>
+                <th class="p-3 font-semibold border-b border-line">代表性方法</th>
+                <th class="p-3 font-semibold border-b border-line">输出表征</th>
+                <th class="p-3 font-semibold border-b border-line">物理一致性 / 重光照</th>
+                <th class="p-3 font-semibold border-b border-line">控制机制与编辑粒度</th>
+                <th class="p-3 font-semibold border-b border-line">典型数据 / 分辨率</th>
+                <th class="p-3 font-semibold border-b border-line">算力与核心局限</th>
+              </tr>
+            </thead>
+            <tbody id="mat-table-body" class="divide-y divide-line bg-white"></tbody>
+          </table>
+        </div>
+        <p class="text-[11px] text-stone mt-2.5">
+          生态补强：<strong>MatCLIP</strong>（SIGGRAPH 2025）聚焦光照与形状不敏感的 PBR 材质自动分配；<strong>StableMaterials</strong>（CVPR 2026）侧重半监督长尾类别覆盖。
+        </p>
+      </div>
+    </section>
+
+    <section id="tab-geometry" class="tab-panel space-y-6">
+      <div class="bg-white border border-line rounded-xl p-6 sm:p-7">
+        <span class="text-xs px-2.5 py-0.5 rounded-full bg-tealcg/10 text-tealcg font-medium">专题二 · 几何表征与可控性</span>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink mt-2 mb-2">3D 几何体生成与细粒度可控性实现机制</h1>
+        <p class="text-sm text-graphite leading-relaxed max-w-4xl">
+          本板块围绕专业三维制作管线最核心的“可控性”命题，拆解三条主流路线：<strong>CLAY</strong>（向量集隐式神经场）、<strong>TRELLIS</strong>（SLAT 稀疏体素潜空间与免微调局部编辑）以及<strong>原生艺术家拓扑</strong>（MeshGPT → Meshtron → TreeMeshGPT → Nexus）。您可以交互切换路线细节，并通过实时线框 Canvas 直观理解拓扑面数与四边面比例控制接口。
+        </p>
+      </div>
+
+      <div class="bg-white border border-line rounded-xl p-6">
+        <div class="flex flex-wrap gap-2 mb-4" id="geo-pillar-tabs">
+          <button data-pillar="clay" class="geo-pillar-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-sand text-graphite hover:text-ink border border-line">① CLAY（隐式向量集神经场）</button>
+          <button data-pillar="trellis" class="geo-pillar-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-tealcg text-white border border-tealcg">② TRELLIS（SLAT 稀疏体素潜空间）</button>
+          <button data-pillar="native" class="geo-pillar-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium bg-sand text-graphite hover:text-ink border border-line">③ 原生拓扑（MeshGPT → Nexus）</button>
+        </div>
+        <div id="geo-pillar-content"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-6 bg-white border border-line rounded-xl p-6 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="font-serif text-lg font-bold text-ink">Meshtron 交叉注意力控制接口概念演示</h3>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-tealcg/10 text-tealcg">非实测输出 · 接口示意</span>
+          </div>
+          <p class="text-xs text-graphite mb-3 leading-relaxed">
+            Meshtron（arXiv:2412.09548）经交叉注意力原生暴露四项工程接口：<strong>点云约束</strong>、<strong>目标面数</strong>、<strong>四边面比例（Quad Ratio）</strong>与<strong>创造度（Creativity）</strong>。拖动滑块实时观察网格密度、三角/四边面切换与细节扰动变化：
+          </p>
+          <div class="bg-[#1E2426] rounded-lg overflow-hidden border border-line mb-3">
+            <canvas id="canvas-topo-demo" class="canvas-demo"></canvas>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-auto">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-graphite">目标面数预算</span>
+                <span id="topo-seg-val" class="font-mono text-tealcg font-bold">14</span>
+              </div>
+              <input id="topo-seg-slider" type="range" min="6" max="24" step="2" value="14" class="w-full cursor-pointer">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-graphite">四边面比例</span>
+                <span id="topo-quad-val" class="font-mono text-ambercg font-bold">80%</span>
+              </div>
+              <input id="topo-quad-slider" type="range" min="0" max="100" step="10" value="80" class="w-full accent-amber cursor-pointer">
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1">
+                <span class="text-graphite">创造度扰动</span>
+                <span id="topo-creativity-val" class="font-mono text-sagecg font-bold">0.10</span>
+              </div>
+              <input id="topo-creativity-slider" type="range" min="0" max="0.35" step="0.05" value="0.10" class="w-full cursor-pointer">
+            </div>
+          </div>
+          <div id="topo-stats-line" class="mt-2.5 text-[11px] font-mono text-stone bg-paper border border-line rounded px-3 py-1.5 text-center"></div>
+        </div>
+
+        <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="bg-white border border-line rounded-xl p-5 flex flex-col">
+            <h3 class="font-serif text-sm font-bold text-ink mb-1">原生面数上限突破（K 面）</h3>
+            <p class="text-[11px] text-stone mb-2">早期自回归序列墙 vs 三级沙漏 Transformer（NVIDIA 报告）</p>
+            <div class="chart-container-sm flex-1">
+              <canvas id="chart-mesh-faces"></canvas>
+            </div>
+            <div class="text-[10px] text-graphite mt-2">Meshtron 另报告 8× 坐标分辨率、2.5× 吞吐、&gt;50% 显存节省；OpenReview 早版评审注记其基线对比有限。</div>
+          </div>
+
+          <div class="bg-white border border-line rounded-xl p-5 flex flex-col">
+            <h3 class="font-serif text-sm font-bold text-ink mb-1">每三角面 Token 编码长度</h3>
+            <p class="text-[11px] text-stone mb-2">TreeMeshGPT 压缩至朴素方案的 22%（2÷9≈22.2%）</p>
+            <div class="chart-container-sm flex-1">
+              <canvas id="chart-mesh-tokens"></canvas>
+            </div>
+            <div class="text-[10px] text-graphite mt-2">注：MeshGPT 使用 RVQ 词表（6 个 192 维嵌入/面），语义单位不同故未并入同一坐标轴。</div>
+          </div>
+
+          <div class="bg-white border border-line rounded-xl p-5 sm:col-span-2 flex flex-col sm:flex-row gap-4 items-center">
+            <div class="sm:w-1/2">
+              <span class="text-[10px] px-2 py-0.5 rounded bg-tealcg/10 text-tealcg font-medium">MeshGPT · CVPR 2024 · 单类别微调</span>
+              <h3 class="font-serif text-base font-bold text-ink mt-1.5 mb-1">PolyGen 自回归基石与覆盖率提升</h3>
+              <div class="bg-paper border border-line rounded px-2.5 py-1.5 text-center my-2 math-display text-xs sm:text-sm text-ink">
+                P(V, F) = P(F | V) · P(V)
+              </div>
+              <p class="text-xs text-graphite leading-relaxed">
+                原文报告 MeshGPT 跨类别 <strong>+9% 覆盖率</strong>与 <strong>30 点 FID 改善</strong>；阅读笔记披露的 ShapeNetV2 <strong>单类别</strong>微调覆盖率为 43.28 vs PolyGen 31.22（+12.06 pp / +38.6%，<strong>不可推广为全品类</strong>）。
+              </p>
+            </div>
+            <div class="w-full sm:w-1/2">
+              <div class="chart-container-sm">
+                <canvas id="chart-meshgpt-cov"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-line rounded-xl p-6">
+        <h3 class="font-serif text-lg font-bold text-ink mb-2">五类核心几何生成架构横向对比（表 4）</h3>
+        <p class="text-xs text-graphite mb-3">综合底层表征、生成范式、可控接口、局部编辑及已知短板，直观展现“潜空间编辑”与“原生拓扑”的分工互补。</p>
+        <div class="overflow-x-auto border border-line rounded-lg">
+          <table class="w-full text-left border-collapse min-w-[860px] text-xs">
+            <thead class="bg-sand text-ink">
+              <tr>
+                <th class="p-3 font-semibold border-b border-line">代表性方法</th>
+                <th class="p-3 font-semibold border-b border-line">底层几何表征</th>
+                <th class="p-3 font-semibold border-b border-line">生成范式</th>
+                <th class="p-3 font-semibold border-b border-line">可控条件与注入接口</th>
+                <th class="p-3 font-semibold border-b border-line">局部编辑与拓扑特性</th>
+                <th class="p-3 font-semibold border-b border-line">规模 / 面数上限</th>
+                <th class="p-3 font-semibold border-b border-line">核心短板</th>
+              </tr>
+            </thead>
+            <tbody id="geo-table-body" class="divide-y divide-line bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-benchmarks" class="tab-panel space-y-6">
+      <div class="bg-white border border-line rounded-xl p-6 sm:p-7">
+        <span class="text-xs px-2.5 py-0.5 rounded-full bg-sagecg/15 text-sagecg font-medium">定量分析 · 工程决策</span>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink mt-2 mb-2">跨方法定量基准、算力开销与部署权衡</h1>
+        <p class="text-sm text-graphite leading-relaxed max-w-4xl">
+          学术界尚缺跨任务统一基准，本板块严格分三层呈现数据：① <strong>同行评审</strong> TRELLIS 标准定量表（支持任务与指标切换，自动验算相对最强基线提升幅度）；② <strong>厂商自报</strong> Hunyuan3D-2.1 官方几何与 PBR 对比（醒目标识待独立复现）；③ 面向落地的<strong>显存、速度与许可决策器</strong>，帮您按硬件与商业合规条件快速筛选模型。
+        </p>
+      </div>
+
+      <div class="bg-white border border-line rounded-xl p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1">
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-tealcg/10 text-tealcg font-medium">层级一 · 同行评审原文</span>
+              <span class="text-[11px] text-stone font-mono">TRELLIS (arXiv:2412.01506v1 · 表 5 &amp; 表 6)</span>
+            </div>
+            <h2 class="font-serif text-xl font-bold text-ink">文本生 3D / 图生 3D 交互式基准分析</h2>
+          </div>
+          <div class="flex items-center gap-2 bg-paper border border-line rounded-lg p-1">
+            <button data-task="text" class="trellis-task-btn px-3 py-1.5 rounded-md text-xs font-medium bg-tealcg text-white">文本生 3D</button>
+            <button data-task="image" class="trellis-task-btn px-3 py-1.5 rounded-md text-xs font-medium text-graphite hover:text-ink">图生 3D</button>
+          </div>
+        </div>
+
+        <div id="trellis-metric-btns" class="flex flex-wrap gap-1.5 mb-4"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-8">
+            <div class="chart-container-tall">
+              <canvas id="chart-trellis-bench"></canvas>
+            </div>
+          </div>
+          <div class="lg:col-span-4 space-y-3">
+            <div id="trellis-delta-card" class="bg-tealcg/5 border border-tealcg/25 rounded-xl p-4"></div>
+            <div class="bg-paper border border-line rounded-xl p-4 text-xs text-graphite space-y-1.5 leading-relaxed">
+              <div class="font-bold text-ink">参数缩放边际收益洞察</div>
+              <div>文本生 3D 中由 <strong>1.1B (L) → 2B (XL)</strong> 参数近乎翻倍后：CLIP 仅 +0.10、FD_incep 仅 −0.06、KD_dinov2 仅 −0.14、FD_point 仅 −0.03，呈现边际收益趋缓信号（可能受限于 50 万资产规模或指标饱和）。</div>
+              <div class="text-[11px] text-stone pt-1 border-t border-line">注：† 为原文仅标记在 3DTopia-XL 前五项上的注释符号；图生 3D 表中 GaussianCube 与 TRELLIS-XL 原文未报告（–）。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white border border-line rounded-xl p-6 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-ochre/15 text-ochre font-medium">层级二 · 厂商自报 · 待独立复现</span>
+              <h3 class="font-serif text-lg font-bold text-ink mt-1">Hunyuan3D-Shape-2.1 几何基准（表 7）</h3>
+            </div>
+          </div>
+          <div id="hy3d-geom-btns" class="flex flex-wrap gap-1.5 mb-3"></div>
+          <div class="chart-container flex-1">
+            <canvas id="chart-hy3d-geom"></canvas>
+          </div>
+          <div id="hy3d-geom-note" class="mt-2.5 text-[11px] text-graphite bg-paper border border-line rounded px-3 py-2"></div>
+        </div>
+
+        <div class="bg-white border border-line rounded-xl p-6 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-ochre/15 text-ochre font-medium">层级二 · 厂商自报 · 待独立复现</span>
+              <h3 class="font-serif text-lg font-bold text-ink mt-1">Hunyuan3D-Paint-2.1 PBR 对比（表 8）</h3>
+            </div>
+          </div>
+          <div id="hy3d-mat-btns" class="flex flex-wrap gap-1.5 mb-3"></div>
+          <div class="chart-container flex-1">
+            <canvas id="chart-hy3d-mat"></canvas>
+          </div>
+          <div id="hy3d-mat-note" class="mt-2.5 text-[11px] text-graphite bg-paper border border-line rounded px-3 py-2"></div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-line rounded-xl p-6 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-sand text-graphite font-medium">层级三 · 工程部署与合规权衡</span>
+            <h2 class="font-serif text-xl font-bold text-ink mt-1">已知推理显存对比与管线选型决策器（表 9）</h2>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-7">
+            <div class="chart-container">
+              <canvas id="chart-vram-compare"></canvas>
+            </div>
+            <p class="text-[11px] text-stone mt-1.5 text-center">
+              仅列举原文/官方仓库有明确显存数值的项目。DreamMat（3090/4090/V100/A6000 测试）、TRELLIS v1（XL 训练 64×A100，推理最低未单列）与 Meshtron（较基线省 &gt;50%）未强行补造数值。
+            </p>
+          </div>
+
+          <div class="lg:col-span-5 bg-paper border border-line rounded-xl p-4 space-y-3">
+            <div class="font-bold text-sm text-ink">按生产约束筛选候选系统</div>
+            <div>
+              <label class="text-xs text-graphite block mb-1">可用显卡显存上限</label>
+              <div id="dep-vram-btns" class="flex flex-wrap gap-1.5">
+                <button data-vram="999" class="dep-vram-btn px-2.5 py-1 text-xs rounded bg-tealcg text-white">不限</button>
+                <button data-vram="8" class="dep-vram-btn px-2.5 py-1 text-xs rounded bg-white border border-line text-graphite">≤8 GB</button>
+                <button data-vram="18" class="dep-vram-btn px-2.5 py-1 text-xs rounded bg-white border border-line text-graphite">≤18 GB</button>
+                <button data-vram="24" class="dep-vram-btn px-2.5 py-1 text-xs rounded bg-white border border-line text-graphite">≤24 GB</button>
+              </div>
+            </div>
+            <div class="space-y-2 pt-1">
+              <label class="flex items-center gap-2 text-xs text-graphite cursor-pointer">
+                <input id="dep-need-pbr" type="checkbox" class="rounded accent-teal-700">
+                <span>必须输出 PBR 物理材质（剔除仅顶点色/烘焙 UV）</span>
+              </label>
+              <label class="flex items-center gap-2 text-xs text-graphite cursor-pointer">
+                <input id="dep-need-global-mit" type="checkbox" class="rounded accent-teal-700">
+                <span>要求无地域限制宽松许可（排除 EU/UK/KR 限制与非商用）</span>
+              </label>
+            </div>
+            <div id="dep-recommendation" class="text-xs bg-white border border-line rounded-lg p-3 text-graphite leading-relaxed"></div>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-line rounded-lg">
+          <table class="w-full text-left border-collapse min-w-[900px] text-xs">
+            <thead class="bg-sand text-ink">
+              <tr>
+                <th class="p-3 font-semibold border-b border-line">系统 / 论文</th>
+                <th class="p-3 font-semibold border-b border-line">任务与材质输出</th>
+                <th class="p-3 font-semibold border-b border-line">典型速度 / 预处理开销</th>
+                <th class="p-3 font-semibold border-b border-line">显存需求 (VRAM)</th>
+                <th class="p-3 font-semibold border-b border-line">规模参考</th>
+                <th class="p-3 font-semibold border-b border-line">开源与商业许可约束</th>
+                <th class="p-3 font-semibold border-b border-line">来源属性</th>
+              </tr>
+            </thead>
+            <tbody id="deploy-table-body" class="divide-y divide-line bg-white"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-literature" class="tab-panel space-y-6">
+      <div class="bg-white border border-line rounded-xl p-6 sm:p-7">
+        <span class="text-xs px-2.5 py-0.5 rounded-full bg-tealcg/10 text-tealcg font-medium">表 2 完整升级版 · 可检索文献库</span>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink mt-2 mb-2">代表性文献全景与证据档案（2020—2026）</h1>
+        <p class="text-sm text-graphite leading-relaxed max-w-4xl">
+          本板块汇聚本综述精析的 5 篇核心论文、3 项奠基工作以及延伸至 2026 年 12 月的 11 项代表成果。支持按角色类别、证据等级、年份与关键词联合筛选；<strong>点击任意文献卡片或表格行</strong>，即可在右侧抽屉中查看其作者机构、架构细节、已知局限与公开数据缺口。
+        </p>
+
+        <div class="mt-5 grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-5">
+            <input id="lit-search" type="text" placeholder="搜索文献名、作者、会议、关键技术（如 SLAT、ControlNet、RVQ）..." class="w-full px-3.5 py-2 text-xs sm:text-sm bg-paper border border-line rounded-lg focus:outline-none focus:border-tealcg">
+          </div>
+          <div class="md:col-span-7 flex flex-wrap items-center gap-1.5" id="lit-role-filters">
+            <button data-role="all" class="lit-role-btn px-2.5 py-1.5 text-xs rounded-md bg-tealcg text-white">全部 (19)</button>
+            <button data-role="核心精析" class="lit-role-btn px-2.5 py-1.5 text-xs rounded-md bg-sand text-graphite hover:text-ink">核心 5 篇</button>
+            <button data-role="经典奠基" class="lit-role-btn px-2.5 py-1.5 text-xs rounded-md bg-sand text-graphite hover:text-ink">经典奠基</button>
+            <button data-role="材质与光照" class="lit-role-btn px-2.5 py-1.5 text-xs rounded-md bg-sand text-graphite hover:text-ink">材质与光照延伸</button>
+            <button data-role="拓扑与系统" class="lit-role-btn px-2.5 py-1.5 text-xs rounded-md bg-sand text-graphite hover:text-ink">拓扑与开源系统</button>
+            <button data-role="2026前沿" class="lit-role-btn px-2.5 py-1.5 text-xs rounded-md bg-sand text-graphite hover:text-ink">2026 前沿</button>
+          </div>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-1.5" id="lit-evidence-filters">
+            <span class="text-stone">证据等级：</span>
+            <button data-ev="all" class="lit-ev-btn px-2 py-0.5 rounded bg-ink text-white">全部</button>
+            <button data-ev="同行评审" class="lit-ev-btn px-2 py-0.5 rounded bg-white border border-line text-graphite">同行评审</button>
+            <button data-ev="预印本" class="lit-ev-btn px-2 py-0.5 rounded bg-white border border-line text-graphite">预印本 / 报告</button>
+          </div>
+          <div id="lit-count-display" class="font-mono text-stone"></div>
+        </div>
+      </div>
+
+      <div id="lit-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <section id="tab-industry" class="tab-panel space-y-6">
+      <div class="bg-white border border-line rounded-xl p-6 sm:p-7">
+        <span class="text-xs px-2.5 py-0.5 rounded-full bg-sagecg/15 text-sagecg font-medium">工业落地 · 互操作标准 · 展望</span>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-ink mt-2 mb-2">工业界生态洗牌、开放标准与未来五重挑战</h1>
+        <p class="text-sm text-graphite leading-relaxed max-w-4xl">
+          不同于学术界追逐单一指标，工业界的核心关切是<strong>非破坏性编辑、跨软件材质一致性与可靠交付</strong>。本板块梳理 2024—2026 年 Adobe / NVIDIA 等巨头动向、四大家族商业模型分工、<strong>OpenUSD + MaterialX + OpenPBR</strong> 互操作底座，以及展望未来的五大技术瓶颈。
+        </p>
+      </div>
+
+      <div class="bg-white border border-line rounded-xl p-6">
+        <h2 class="font-serif text-lg font-bold text-ink mb-4">工业界关键里程碑（2024.03 — 2026.07）</h2>
+        <div id="industry-timeline" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-white border border-line rounded-xl p-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="font-serif text-lg font-bold text-ink">四大家族主流 3D 生成平台分工（表 10）</h2>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-sand text-graphite">截至 2026.12 第三方汇总</span>
+          </div>
+          <div id="family-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        </div>
+
+        <div class="lg:col-span-5 bg-white border border-line rounded-xl p-6 flex flex-col">
+          <h2 class="font-serif text-lg font-bold text-ink mb-1">工业互操作底座架构（点击查看层级）</h2>
+          <p class="text-xs text-graphite mb-3">生成模型正从孤立文件导出，演进为原生对接统一物理语义的标准化生产组件：</p>
+          <div id="interop-stack" class="space-y-2 flex-1"></div>
+          <div id="interop-detail" class="mt-3 bg-paper border border-line rounded-lg p-3.5 text-xs text-graphite leading-relaxed"></div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-line rounded-xl p-6">
+        <div class="mb-4">
+          <h2 class="font-serif text-xl font-bold text-ink">五重技术瓶颈、学术争议与未来发展方向</h2>
+          <p class="text-xs text-graphite mt-1">点击展开每一项核心挑战，查阅其在既有报告文献中的实证支撑与破局路径。</p>
+        </div>
+        <div id="challenges-accordion" class="space-y-2.5"></div>
+      </div>
+
+      <div class="bg-tealcg text-white rounded-xl p-6 sm:p-7">
+        <div class="font-mono text-xs text-white/75 mb-1">综述核心结论</div>
+        <p class="font-serif text-base sm:text-lg leading-relaxed">
+          生成式模型更可行的长期定位，并非取代光栅化、光线追踪与程序化建模，而是依托 <strong>“神经先验 + 物理渲染约束 + 可编辑显式表示”</strong> 的混合架构，对接 OpenUSD / MaterialX / OpenPBR 底座，成为专业三维生产管线中的自动化加速组件。
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="border-t border-line bg-paper py-5 mt-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-stone">
+      <div>数据依据：《生成式 PBR 与 3D 可控生成调研（2023—2026）》 · 计算机图形学课程期末专题交互综述</div>
+      <div>全站零 SVG / 零 Mermaid · 图表基于 Chart.js Canvas · 物理演示基于原生 HTML5 Canvas</div>
+    </div>
+  </footer>
+
+  <div id="lit-drawer" class="fixed inset-0 z-50 hidden">
+    <div id="drawer-backdrop" class="drawer-backdrop absolute inset-0 bg-ink/40 opacity-0"></div>
+    <aside id="drawer-panel" class="drawer-panel absolute right-0 top-0 bottom-0 w-full max-w-lg bg-white shadow-2xl border-l border-line flex flex-col translate-x-full">
+      <div class="p-5 border-b border-line flex items-start justify-between gap-3 bg-paper">
+        <div id="drawer-header" class="min-w-0"></div>
+        <button id="drawer-close" class="w-8 h-8 rounded-md bg-white border border-line text-graphite hover:text-ink hover:bg-sand flex items-center justify-center shrink-0" aria-label="关闭详情">✕</button>
+      </div>
+      <div id="drawer-body" class="p-5 overflow-y-auto flex-1 space-y-4 text-sm text-graphite leading-relaxed"></div>
+    </aside>
+  </div>
+
+  <script>
+    const COURSE_MODULES = [
+      {
+        id: 'material',
+        icon: '◐',
+        title: '材质建模与光线追踪',
+        sub: 'BRDF / SVBRDF',
+        traditional: '基于微表面模型（如单一 GGX）手工编排程序化节点图，或依赖闪光照片与受控采集逆向渲染。',
+        bottleneck: '专业工具门槛高、耗时长；早期 GAN 训练不稳定、模式崩溃且控制受限；单瓣 GGX 难以表现灰尘、清漆等分层光学效应。',
+        modern: '多条件潜在扩散融合（MatFuse）；几何—光照感知扩散蒸馏（DreamMat）；逐节点程序化反演（IPMGG / VLM）；多瓣分层神经材质（Yu 等, 2026）。',
+        accent: 'ambercg'
+      },
+      {
+        id: 'lighting',
+        icon: '☀',
+        title: '环境光照与重光照',
+        sub: 'HDR / Relighting',
+        traditional: '实拍物理镜面铬球，或利用有限 HDR 全景数据集训练前向回归网络。',
+        bottleneck: '开放实景（in-the-wild）泛化能力弱，受制于 HDR 全景采集数据规模。',
+        modern: 'SDXL + LoRA 曝光包围（EV0/EV-5）生成虚拟铬球探针并投影合成 HDR 环境贴图（DiffusionLight, CVPR 2024 Oral）。',
+        accent: 'ambercg'
+      },
+      {
+        id: 'geometry',
+        icon: '◈',
+        title: '几何建模与空间表征',
+        sub: 'Implicit / SLAT / B-rep',
+        traditional: '多边形网格、B-rep 边界表示，或由隐式神经场经等值面抽取得到网格。',
+        bottleneck: '等值面抽取网格高度致密、边缘平滑失锐，难以简化与编辑。',
+        modern: '向量集潜在神经场（3DShape2VecSet / CLAY）；稀疏体素视觉潜空间（SLAT / TRELLIS）多格式统一解码；B-rep 参数化生成。',
+        accent: 'tealcg'
+      },
+      {
+        id: 'raster',
+        icon: '⊞',
+        title: '光栅化与网格拓扑',
+        sub: 'Retopology / UV / LOD',
+        traditional: '手工重拓扑、构建紧凑面片流向与 UV 展开、多细节层次（LOD）管理。',
+        bottleneck: '高效光栅化与编辑要求低面数紧凑拓扑，隐式场输出难以直接适配。',
+        modern: '图卷积词表自回归生成（MeshGPT）；沙漏型 Transformer 可控面数与四边面比例（Meshtron）；解耦顶点与拓扑的扩散式网格生成（Nexus）。',
+        accent: 'tealcg'
+      },
+      {
+        id: 'animation',
+        icon: '⇄',
+        title: '动画与资产互操作',
+        sub: 'Rigging / OpenUSD',
+        traditional: '骨骼绑定、样条关键帧动画与跨软件格式转换。',
+        bottleneck: '杂乱三角网不利于变形与绑骨；跨渲染器材质表现失真；动作创作周期长。',
+        modern: '语音/草图/流式动作扩散（DiffPoseTalk、Sketch2Anim、ARDY）；5D 服装样片粒子（Garment Particles）；OpenUSD / MaterialX / OpenPBR 底座。',
+        accent: 'sagecg'
+      }
+    ];
+
+    const LITERATURE_DATA = [
+      {
+        id: 'matfuse',
+        name: 'MatFuse',
+        fullTitle: 'MatFuse: Controllable Material Generation with Diffusion Models',
+        authors: 'Vecchio 等',
+        year: 2024,
+        venue: 'CVPR 2024 (pp. 8446–8455)',
+        role: '核心精析',
+        track: 'PBR 材质与光照',
+        evidence: '同行评审',
+        license: '公开研究代码与权重',
+        representation: '多编码器 VQ-VAE (4×3=12 潜通道) + UNet2DConditionModel 潜在扩散',
+        breakthrough: '统一组合文本、图像、调色板（全局）与手绘草图/Canny（局部）控制 SVBRDF，首创通道/局部体积修复编辑。',
+        specs: '约 16 万材质 / 320 万渲染图（5 环境×4 旋转）；n_embed=4096，f=8，1000 步缩放线性 DDIM；仓库最低 12 GB，论文测得 512²≈18 GB、768²<24 GB。',
+        caveats: '公开可核验资料未载明 Table 1 具体 CLIP-IQA 与 FID 数值；不原生强制无缝平铺；脱离三维几何。'
+      },
+      {
+        id: 'dreammat',
+        name: 'DreamMat',
+        fullTitle: 'DreamMat: High-quality PBR Material Generation with Geometry- and Light-aware Diffusion Models',
+        authors: 'Yuqing Zhang、Yuan Liu、Zhiyu Xie 等（浙大/港大/腾讯/德州农工）',
+        year: 2024,
+        venue: 'ACM TOG 43(4) / SIGGRAPH 2024',
+        role: '核心精析',
+        track: 'PBR 材质与光照',
+        evidence: '同行评审',
+        license: '第三方笔记称 MIT 开源',
+        representation: '几何与光照感知 ControlNet (SD v2.1) + 蒙特卡洛渲染 + CSD 蒸馏',
+        breakthrough: '显式输入 6 种预定义参考材质的环境光渲染图作为光照上下文，有效剥离烘焙阴影，产出可重光照 PBR 贴图。',
+        specs: '1,242,880 过滤训练条目；8×NVIDIA V100，batch 256，3 epoch（折算 14,565 优化步）；RTX 4090 首次 Blender 预渲染约 15 分钟。',
+        caveats: '公开资料未含 Table 1/Table 2 精确评分数值与单资产完整蒸馏耗时；迭代优化难以满足实时交互吞吐。'
+      },
+      {
+        id: 'clay',
+        name: 'CLAY',
+        fullTitle: 'CLAY: A Controllable Large-scale Generative Model for Creating High-quality 3D Assets',
+        authors: 'Longwen Zhang、Ziyu Wang 等 9 人（上海科技大学 / 影眸 Deemos）',
+        year: 2024,
+        venue: 'ACM TOG 43(4):1–20 / SIGGRAPH 2024（荣誉提名）',
+        role: '核心精析',
+        track: '几何与可控性',
+        evidence: '同行评审',
+        license: '商业化为 Rodin Gen-1',
+        representation: '基于 3DShape2VecSet 的不规则潜向量集神经场 + 大规模 3D 扩散',
+        breakthrough: '验证大规模扩散生成高精复杂 3D 资产的可行性，统一融合草图、文本、参考图与粗粒度代理几何条件。',
+        specs: '二手社区文档记录约 1.5B 参数（非公开摘要页直接数值，需审慎参照）。',
+        caveats: '公开摘要缺定量误差表与单资产推理耗时；相比后续 SLAT 未提供免微调局部体素编辑，等值面网格偏致密。'
+      },
+      {
+        id: 'trellis',
+        name: 'TRELLIS',
+        fullTitle: 'Structured 3D Latents for Scalable and Versatile 3D Generation',
+        authors: 'Jianfeng Xiang 等、Xin Tong、Jiaolong Yang（微软研究院）',
+        year: 2025,
+        venue: 'CVPR 2025',
+        role: '核心精析',
+        track: '几何与可控性',
+        evidence: '同行评审',
+        license: 'v1 声明开源；2026 升级版 TRELLIS 2 (4B) 为 MIT',
+        representation: 'SLAT（稀疏激活表面体素 + 视觉基础模型特征）+ 纠正流 Transformer',
+        breakthrough: '同一 SLAT 可统一解码 3D 高斯、辐射场与网格；支持免微调局部区域删除、添加与替换编辑及多样变体生成。',
+        specs: '342M / 1.1B / 2B 三档；约 500K 精选资产；XL 在 64×A100 (40GB) 训练 400K 步；推理 CFG=3、50 步约 10 秒。',
+        caveats: '负责任 AI 声明指出其擅长艺术化风格资产，在真实世界照片级写实物体上能力仍有限；导出 GLB 需烘焙外观。'
+      },
+      {
+        id: 'meshgpt',
+        name: 'MeshGPT',
+        fullTitle: 'MeshGPT: Generating Triangle Meshes with Decoder-Only Transformers',
+        authors: 'Yawar Siddiqui 等、Matthias Nießner',
+        year: 2024,
+        venue: 'CVPR 2024 (pp. 19615–19625)',
+        role: '核心精析',
+        track: '原生拓扑与系统',
+        evidence: '同行评审',
+        license: '非商用开发许可',
+        representation: '图卷积残差向量量化（RVQ）三角面词表 + 解码器 Transformer',
+        breakthrough: '跳过稠密等值面抽取，将语言模型词表引入三角网格，原生生成紧凑、边缘锐利且接近手工剖分的拓扑。',
+        specs: '每三角面 6 个 192 维嵌入；跨类别 +9% 覆盖率与 30 点 FID 改善；ShapeNetV2 单类别微调 COV 43.28 vs PolyGen 31.22。',
+        caveats: '单类别结果不可推广全品类；早期自回归受限于序列墙（约 1.6K 面上限）；非商用许可约束。'
+      },
+      {
+        id: 'polygen',
+        name: 'PolyGen',
+        fullTitle: 'PolyGen: An Autoregressive Generative Model of 3D Meshes',
+        authors: 'Nash 等',
+        year: 2020,
+        venue: '经典奠基文献',
+        role: '经典奠基',
+        track: '原生拓扑与系统',
+        evidence: '同行评审',
+        license: '学术研究',
+        representation: '顶点-面分解自回归 P(V, F) = P(F | V) P(V)',
+        breakthrough: '奠定原生网格离散序列建模范式，是 MeshGPT、Meshtron 与 TreeMeshGPT 的共同起点。',
+        specs: 'ShapeNetV2 单类别对比基线 COV = 31.22。',
+        caveats: '受制于显式序列化长度限制，难以直接处理高面数复杂资产。'
+      },
+      {
+        id: '3dshape2vecset',
+        name: '3DShape2VecSet',
+        fullTitle: '3DShape2VecSet: A 3D Shape Representation for Neural Fields and Generative Diffusion Models',
+        authors: 'Biao Zhang 等',
+        year: 2023,
+        venue: 'ACM TOG / SIGGRAPH 2023',
+        role: '经典奠基',
+        track: '几何与可控性',
+        evidence: '同行评审',
+        license: '学术开源',
+        representation: '不规则潜向量集神经场表示',
+        breakthrough: '规避固定分辨率三维体素立方级内存开销，成为 CLAY 与 Hunyuan3D 等大规模 3D 扩散模型的核心表示基础。',
+        specs: '奠定后续 ShapeVAE 体系框架。',
+        caveats: '神经场表面经等值面抽取后拓扑偏致密，且不具备显式体素局部编辑映射。'
+      },
+      {
+        id: 'hu2023',
+        name: 'Hu 等 (2023)',
+        fullTitle: 'Generating Procedural Materials from Text or Image Prompts',
+        authors: 'Yiwei Hu 等',
+        year: 2023,
+        venue: 'SIGGRAPH 2023',
+        role: '经典奠基',
+        track: 'PBR 材质与光照',
+        evidence: '同行评审',
+        license: '学术研究',
+        representation: '文本/图像驱动的程序化材质节点图',
+        breakthrough: '开启以生成模型反演可编辑程序化材质参数与节点图的奠基路线，启发 MatSynth、IPMGG 与 VLM 合成。',
+        specs: '衔接位图贴图与专业 DCC 程序化工作流。',
+        caveats: '依赖预定义节点库与先验程序结构覆盖范围。'
+      },
+      {
+        id: 'diffusionlight',
+        name: 'DiffusionLight',
+        fullTitle: 'DiffusionLight: Light Probes for Free by Painting a Chrome Ball',
+        authors: 'Pakkapon Phongthawee 等',
+        year: 2024,
+        venue: 'CVPR 2024 Oral',
+        role: '材质与光照',
+        track: 'PBR 材质与光照',
+        evidence: '同行评审',
+        license: '开源代码',
+        representation: 'SDXL + LoRA 曝光包围虚拟铬球修复 + HDR 投影合成',
+        breakthrough: '摆脱对稀缺 HDR 全景采集数据集的重度依赖，从开放实景单张图生成环境光照探针。',
+        specs: '输入预处理 1024×1024；EV0/EV-5 曝光包围；后续对照评测测得 61 秒（对比 DPI 453 秒）。',
+        caveats: '后续对照报告指出其仅视觉合理，严格光度/物理一致性不足，空间变化光照尚属初步探索。'
+      },
+      {
+        id: 'matsynth',
+        name: 'MatSynth',
+        fullTitle: 'MatSynth: A Modern PBR Materials Dataset',
+        authors: 'Vecchio 等（MatFuse 同团队）',
+        year: 2024,
+        venue: 'CVPR 2024',
+        role: '材质与光照',
+        track: 'PBR 材质与光照',
+        evidence: '同行评审',
+        license: '公开数据集',
+        representation: '4K 无缝平铺 PBR 材质数据集',
+        breakthrough: '填补高分辨率无缝平铺开源 PBR 数据空白，用 8 裁剪 CLIP 交叉相似度矩阵（阈值 0.9，>12.5% 判非平稳）自动清洗。',
+        specs: '4K 分辨率无缝平铺 PBR 贴图。',
+        caveats: '面向材质贴图平铺平稳性筛选，与三维复杂多部件几何绑定仍需后级管线。'
+      },
+      {
+        id: 'meshtron',
+        name: 'Meshtron',
+        fullTitle: 'Meshtron: High-Fidelity, Artist-Like 3D Mesh Generation at Scale',
+        authors: 'Zekun Hao、Ming-Yu Liu 等（NVIDIA）',
+        year: 2024,
+        venue: 'arXiv:2412.09548 / 厂商报告 (2024.12)',
+        role: '拓扑与系统',
+        track: '原生拓扑与系统',
+        evidence: '预印本',
+        license: '厂商报告（未确认公开全量权重）',
+        representation: '三级沙漏 Transformer（坐标/顶点/面片）+ 滚动 KV-cache',
+        breakthrough: '面数上限跃升至 64K（相对 1.6K 提升 40×）；交叉注意力暴露点云、面数、四边面比例与创造度四大接口。',
+        specs: '坐标分辨率 8×，吞吐 2.5×，显存节省 >50%。',
+        caveats: 'OpenReview 公开评审指出早版仅对比单一基线且相关工作梳理不足；高度受制于稀缺 3D 艺术数据。'
+      },
+      {
+        id: 'ipmgg',
+        name: 'IPMGG',
+        fullTitle: 'Interpretable Procedural Material Graph Generation',
+        authors: 'Xiaoyu Lv、Weiwei Xu 等',
+        year: 2025,
+        venue: 'The Visual Computer (2025.07 在线)',
+        role: '材质与光照',
+        track: 'PBR 材质与光照',
+        evidence: '同行评审',
+        license: '开源代码',
+        representation: '逐节点 SD 适配器 + DiffMat v2 参数优化节点图',
+        breakthrough: '放弃黑盒一次性预测整图，拆分细粒度节点类别（如 blend_add / blend_multiply），兼顾生成质量与可解释性。',
+        specs: '两阶段：预测节点类型与掩码 → DiffMat 优化节点参数，输出分辨率无关。',
+        caveats: '受限于预定义节点集合与统计先验覆盖度。'
+      },
+      {
+        id: 'vlm_mat',
+        name: 'VLM 程序合成',
+        fullTitle: 'Visual Language Model-based Procedural Material Synthesis',
+        authors: 'arXiv:2501.18623v2 研究团队',
+        year: 2025,
+        venue: 'arXiv 预印本 (2025)',
+        role: '材质与光照',
+        track: 'PBR 材质与光照',
+        evidence: '预印本',
+        license: '学术预印本',
+        representation: 'Blender Python 可执行材质程序',
+        breakthrough: '利用大模型演化工作流构造 50.4K 结构不同程序（>30× 原始库），实现图像条件到可编辑材质代码转换。',
+        specs: '50.4K 结构 + 10× 参数扰动；CLIP ViT/L-14 + LLaMA 3 8B + MLP + 随机接受后优化。',
+        caveats: '强绑定 Blender 特定节点语法，跨域迁移至其他 DCC 引擎仍待检验。'
+      },
+      {
+        id: 'hy3d21',
+        name: 'Hunyuan3D-2.1',
+        fullTitle: 'Hunyuan3D 2.1: From Images to High-Fidelity 3D Assets with Production-Ready PBR Material',
+        authors: '腾讯混元团队',
+        year: 2025,
+        venue: 'arXiv:2506.15442 (2025.06)',
+        role: '拓扑与系统',
+        track: '原生拓扑与系统',
+        evidence: '预印本',
+        license: '全栈开源；社区许可排除欧盟、英国与韩国',
+        representation: 'ShapeVAE + 流匹配 DiT (3.3B) + 多视角 PBR Paint (2B)',
+        breakthrough: '全栈开源“几何 + 物理 PBR”两阶段端到端管线，取代 2.0 RGB 贴图并释放训练代码。',
+        specs: '形状 10 GB、贴图 21 GB、联合约 29 GB；默认 6 视角 512 + RealESRGAN_x4plus；另有 Turbo/Fast 变体。',
+        caveats: '定量表属项目方自报待独立复现；许可证排除 EU/UK/KR 影响全球商业部署。'
+      },
+      {
+        id: 'treemeshgpt',
+        name: 'TreeMeshGPT',
+        fullTitle: 'TreeMeshGPT: Artistic Mesh Generation with Autoregressive Tree Sequencing',
+        authors: '文献聚合综述记录团队',
+        year: 2025,
+        venue: '预印本 / 综述记录 (2025.03)',
+        role: '拓扑与系统',
+        track: '原生拓扑与系统',
+        evidence: '预印本',
+        license: '待确认',
+        representation: '树形 DFS 排序 + 每面 2 token 编码',
+        breakthrough: '将序列化长度压缩至朴素 9-token 方案的 22%（2÷9≈22.2%），强化局部流形生长连贯性。',
+        specs: '2 token / 三角面。',
+        caveats: '相关数据取自文献聚合综述，尚待更大规模独立横向基准核验。'
+      },
+      {
+        id: 'matclip',
+        name: 'MatCLIP',
+        fullTitle: 'MatCLIP: Lighting- and Shape-Invariant PBR Material Assignment',
+        authors: 'SIGGRAPH 2025 作者团队',
+        year: 2025,
+        venue: 'SIGGRAPH 2025',
+        role: '材质与光照',
+        track: 'PBR 材质与光照',
+        evidence: '同行评审',
+        license: '学术发表',
+        representation: '光照与形状不敏感 PBR 材质表征',
+        breakthrough: '在资产检索与自动 PBR 材质分配维度补强生成式材质生态。',
+        specs: '公开摘要未提供端到端耗时与统一横评数据。',
+        caveats: '侧重材质分配检索，而非从零合成新奇复合结构。'
+      },
+      {
+        id: 'stablematerials',
+        name: 'StableMaterials',
+        fullTitle: 'StableMaterials: Enhancing Diversity in Material Generation via Semi-Supervised Learning',
+        authors: 'Vecchio 等',
+        year: 2026,
+        venue: 'CVPR 2026',
+        role: '2026前沿',
+        track: 'PBR 材质与光照',
+        evidence: '同行评审',
+        license: '学术最新发表',
+        representation: '半监督增强 PBR 扩散生成模型',
+        breakthrough: '利用半监督学习显著提升未覆盖长尾材质类别的生成质量与多样性。',
+        specs: '延续 MatFuse / MatSynth 团队路线至 2026 顶会。',
+        caveats: '最新发表阶段，第三方横向效率基准待补充。'
+      },
+      {
+        id: 'nexus',
+        name: 'Nexus',
+        fullTitle: 'Nexus: Native Mesh Generation with Diffusion',
+        authors: 'Hanxiao Wang、Ying-Tian Liu、Yuan-Chen Guo 等',
+        year: 2026,
+        venue: 'SIGGRAPH 2026',
+        role: '2026前沿',
+        track: '原生拓扑与系统',
+        evidence: '同行评审',
+        license: '学术最新发表',
+        representation: '解耦顶点与拓扑的扩散式原生网格表示',
+        breakthrough: '跳出逐面自回归单向序列约束，探索整体式（holistic）非自回归原生网格扩散生成。',
+        specs: 'SIGGRAPH 2026 正式收录，待全文披露面数上限与推理耗时。',
+        caveats: '刚发表阶段，缺独立第三方横向基准验证。'
+      },
+      {
+        id: 'yu2026',
+        name: '多瓣神经材质增强 (Yu 等)',
+        fullTitle: 'Toward Richer Material Generation via Procedural Data Enhancement',
+        authors: 'Yunchen Yu 等（NVIDIA）',
+        year: 2026,
+        venue: 'SIGGRAPH 2026',
+        role: '2026前沿',
+        track: 'PBR 材质与光照',
+        evidence: '同行评审',
+        license: '学术最新发表',
+        representation: '程序化多瓣分层材质 + 共享 6D 潜空间神经材质',
+        breakthrough: '突破单一 GGX 波瓣数据上限，支持灰尘、清漆等分层多瓣复杂光学效应。',
+        specs: '统一编码至共享 6D 潜空间。',
+        caveats: '与传统实时引擎固定着色器管线的无损衔接尚待建立。'
+      }
+    ];
+
+    const MAT_TABLE_ROWS = [
+      { name: 'MatFuse (CVPR 2024)', group: 'bitmap', rep: '二维 SVBRDF 四通道贴图', physics: '含渲染损失保障通道一致，无显式 3D 光照解耦', control: '文本/图像/色板(全局) + 草图(局部) + 贴图级修复', data: '~16万材质/320万渲染；512² 评测', cost: '最低 12 GB，512²≈18 GB，768²<24 GB；不原生平铺、脱离 3D 几何' },
+      { name: 'DreamMat (SIGGRAPH 2024)', group: 'bitmap', rep: '绑定 3D 网格 albedo/rough/metal', physics: '较强；环境光感知蒸馏抑制烘焙阴影，可重光照', control: '文本提示 + 法线/深度 + 6 材质环境光上下文', data: '1,242,880 过滤训练条目', cost: '8×V100 训练；4090 首次预渲染 ~15 min；缺量化表与总耗时' },
+      { name: 'DiffusionLight (CVPR 2024 Oral)', group: 'bitmap', rep: 'HDR 环境贴图（LDR 铬球合成）', physics: '中等；视觉合理但物理一致性弱于优化法', control: '单输入图 + 深度图 + LoRA 曝光值控制 (EV)', data: '1024×1024；摆脱 HDR 专属训练集', cost: '后续对照约 61 秒（DPI 453s）；空间变化光照初步' },
+      { name: 'IPMGG (Visual Computer 2025)', group: 'procedural', rep: '程序化材质节点图 (DiffMat v2)', physics: '基于分解 SVBRDF 重建，分辨率无关', control: '逐节点类型、连接与参数独立可编辑，可解释性强', data: '节点级细粒度统计先验数据集', cost: '两阶段：SD 适配器 + DiffMat 优化；受限预定义节点集' },
+      { name: 'VLM 程序合成 (arXiv 2025)', group: 'procedural', rep: 'Blender 可执行 Python 材质程序', physics: '兼容 Blender 原生着色器，参数无损修改', control: '图像条件生成代码 + 随机接受后优化', data: '50.4K 结构程序 (>30×) + 10× 扰动', cost: 'CLIP ViT/L-14 + LLaMA 3 8B；绑定特定 DCC 语法' },
+      { name: '多瓣神经材质增强 (SIGGRAPH 2026)', group: 'neural', rep: '共享 6D 潜空间神经材质', physics: '超越单瓣 GGX，支持灰尘、清漆分层多瓣效应', control: '为生成式材质模型提供高表达力数据先验', data: '程序化增强分层多瓣材质数据集', cost: '前沿研究阶段；与传统固定着色器管线衔接待建' }
+    ];
+
+    const GEO_TABLE_ROWS = [
+      { name: 'CLAY (SIGGRAPH 2024)', rep: '不规则潜向量集 (3DShape2VecSet) 神经场', paradigm: '大规模潜在扩散模型', control: '文本、图像、草图、输入代理几何', edit: '粗模到精模连续引导；等值面偏致密', scale: '二手记约 1.5B 参数', flaw: '缺免微调局部体素编辑，非手工紧凑布线' },
+      { name: 'TRELLIS (CVPR 2025)', rep: 'SLAT（稀疏体素 + 多视角视觉特征）', paradigm: '纠正流 Transformer', control: '文本、图像；局部空间选区提示', edit: '强免微调局部增删改；多格式统一解码', scale: '342M/1.1B/2B；500K 资产', flaw: '写实物体弱于艺术风格；导出 GLB 需烘焙' },
+      { name: 'MeshGPT (CVPR 2024)', rep: '图卷积 RVQ 三角面词表 (6 嵌入/面)', paradigm: '解码器 Transformer 自回归', control: '类别 / 形状条件采样', edit: '原生紧凑锐利三角面，近似人工剖分', scale: '早期同类上限 ≤1.6K 面', flaw: '序列长度受限，难扩至复杂高精资产' },
+      { name: 'Meshtron (NVIDIA 2024)', rep: '坐标/顶点/面片三级层次 token', paradigm: '3 级沙漏 + 滚动 KV-cache', control: '点云、面数、四边面比例、创造度', edit: '强拓扑密度与四边面控制，支持重拓扑', scale: '最高 64K 面，8× 坐标分辨率', flaw: '依赖昂贵 3D 艺术数据；早版基准有限' },
+      { name: 'Nexus (SIGGRAPH 2026)', rep: '解耦顶点与拓扑表示', paradigm: '扩散模型（整体式生成）', control: '整体式协同扩散生成原生网格', edit: '探索摆脱自回归单向序列约束新路线', scale: '最新发表，待全文披露指标', flaw: '缺独立第三方横向基准验证' }
+    ];
+
+    const TRELLIS_BENCH = {
+      text: {
+        title: '文本生 3D (TRELLIS 表 5 · 同行评审)',
+        methods: ['Shap-E', 'LGM', 'InstantMesh', '3DTopia-XL', 'Ln3Diff', 'GaussianCube', 'TRELLIS-L (1.1B)', 'TRELLIS-XL (2B)'],
+        metrics: {
+          CLIP: { label: 'CLIP↑', dir: 'up', values: [25.04, 24.83, 25.56, 22.48, 18.69, 24.91, 26.60, 26.70], bestBase: 'InstantMesh', bestBaseVal: 25.56, target: 'TRELLIS-XL (2B)', targetVal: 26.70, deltaAbs: '+1.14', deltaPct: '+4.5%', daggerIdx: [3] },
+          FD_incep: { label: 'FD_incep↓', dir: 'down', values: [37.93, 36.18, 36.73, 53.46, 71.79, 27.35, 20.54, 20.48], bestBase: 'GaussianCube', bestBaseVal: 27.35, target: 'TRELLIS-XL (2B)', targetVal: 20.48, deltaAbs: '-6.87', deltaPct: '-25.1%', daggerIdx: [3] },
+          KD_incep: { label: 'KD_incep↓', dir: 'down', values: [0.78, 0.77, 0.62, 1.39, 2.85, 0.30, 0.08, 0.08], bestBase: 'GaussianCube', bestBaseVal: 0.30, target: 'TRELLIS-XL (2B)', targetVal: 0.08, deltaAbs: '-0.22', deltaPct: '-73.3%', daggerIdx: [3] },
+          FD_dinov2: { label: 'FD_dinov2↓', dir: 'down', values: [497.17, 507.47, 478.92, 756.37, 976.40, 460.07, 238.60, 237.48], bestBase: 'GaussianCube', bestBaseVal: 460.07, target: 'TRELLIS-XL (2B)', targetVal: 237.48, deltaAbs: '-222.59', deltaPct: '-48.4%', daggerIdx: [3] },
+          KD_dinov2: { label: 'KD_dinov2↓', dir: 'down', values: [49.96, 61.89, 49.77, 87.40, 154.18, 39.01, 4.24, 4.10], bestBase: 'GaussianCube', bestBaseVal: 39.01, target: 'TRELLIS-XL (2B)', targetVal: 4.10, deltaAbs: '-34.91', deltaPct: '-89.5%', daggerIdx: [3] },
+          FD_point: { label: 'FD_point↓', dir: 'down', values: [6.58, 24.73, 10.79, 13.72, 19.40, 29.95, 5.24, 5.21], bestBase: 'Shap-E', bestBaseVal: 6.58, target: 'TRELLIS-XL (2B)', targetVal: 5.21, deltaAbs: '-1.37', deltaPct: '-20.8%', daggerIdx: [] }
+        }
+      },
+      image: {
+        title: '图生 3D (TRELLIS 表 6 · 同行评审)',
+        methods: ['Shap-E', 'LGM', 'InstantMesh', '3DTopia-XL', 'Ln3Diff', 'TRELLIS-L (1.1B)'],
+        metrics: {
+          CLIP: { label: 'CLIP↑', dir: 'up', values: [82.11, 83.97, 84.43, 78.45, 82.74, 85.77], bestBase: 'InstantMesh', bestBaseVal: 84.43, target: 'TRELLIS-L (1.1B)', targetVal: 85.77, deltaAbs: '+1.34', deltaPct: '+1.6%', daggerIdx: [3] },
+          FD_incep: { label: 'FD_incep↓', dir: 'down', values: [34.72, 26.31, 20.22, 37.68, 26.61, 9.35], bestBase: 'InstantMesh', bestBaseVal: 20.22, target: 'TRELLIS-L (1.1B)', targetVal: 9.35, deltaAbs: '-10.87', deltaPct: '-53.8%', daggerIdx: [3] },
+          KD_incep: { label: 'KD_incep↓', dir: 'down', values: [0.87, 0.48, 0.30, 1.20, 0.68, 0.02], bestBase: 'InstantMesh', bestBaseVal: 0.30, target: 'TRELLIS-L (1.1B)', targetVal: 0.02, deltaAbs: '-0.28', deltaPct: '-93.3%', daggerIdx: [3] },
+          FD_dinov2: { label: 'FD_dinov2↓', dir: 'down', values: [465.74, 322.71, 264.36, 437.37, 357.93, 67.21], bestBase: 'InstantMesh', bestBaseVal: 264.36, target: 'TRELLIS-L (1.1B)', targetVal: 67.21, deltaAbs: '-197.15', deltaPct: '-74.6%', daggerIdx: [3] },
+          KD_dinov2: { label: 'KD_dinov2↓', dir: 'down', values: [62.72, 38.27, 25.99, 53.24, 50.72, 0.72], bestBase: 'InstantMesh', bestBaseVal: 25.99, target: 'TRELLIS-L (1.1B)', targetVal: 0.72, deltaAbs: '-25.27', deltaPct: '-97.2%', daggerIdx: [3] },
+          FD_point: { label: 'FD_point↓', dir: 'down', values: [8.20, 15.90, 9.63, 18.21, 7.86, 2.03], bestBase: 'Ln3Diff', bestBaseVal: 7.86, target: 'TRELLIS-L (1.1B)', targetVal: 2.03, deltaAbs: '-5.83', deltaPct: '-74.2%', daggerIdx: [] }
+        }
+      }
+    };
+
+    const HY3D_GEOM = {
+      methods: ['Michelangelo', 'Craftsman', 'TripoSG', 'Step1X-3D', 'TRELLIS', 'Direct3D-S2', 'Hunyuan3D-Shape-2.1'],
+      metrics: {
+        'ULIP-T': { label: 'ULIP-T↑', values: [0.0752, 0.0745, 0.0767, 0.0735, 0.0769, 0.0706, 0.0774], note: '文本对齐 ULIP-T：Shape-2.1 仅领先次佳 TRELLIS +0.0005，表现极为接近。' },
+        'ULIP-I': { label: 'ULIP-I↑', values: [0.1152, 0.1296, 0.1225, 0.1183, 0.1267, 0.1134, 0.1395], note: '图像对齐 ULIP-I：优势最显著，较次佳 Craftsman (0.1296) 高出 +0.0099（相对 +7.6%）。' },
+        'Uni3D-T': { label: 'Uni3D-T↑', values: [0.2133, 0.2375, 0.2506, 0.2554, 0.2496, 0.2346, 0.2556], note: '文本对齐 Uni3D-T：Shape-2.1 仅领先 Step1X-3D (0.2554) +0.0002。' },
+        'Uni3D-I': { label: 'Uni3D-I↑', values: [0.2611, 0.2987, 0.3129, 0.3195, 0.3116, 0.2930, 0.3213], note: '图像对齐 Uni3D-I：高于 Step1X-3D (0.3195) 与 TripoSG (0.3129)。注：均属项目方自报数据。' }
+      }
+    };
+
+    const HY3D_MAT = {
+      methods: ['SyncMVD-IPA', 'TexGen', 'Hunyuan3D-2.0 (RGB)', 'Hunyuan3D-Paint-2.1 (PBR)'],
+      metrics: {
+        'CLIP-FID': { label: 'CLIP-FID↓', values: [28.39, 28.24, 26.44, 24.78], note: '较前代 2.0 RGB 降低 1.66（−6.3%）。' },
+        'CMMD': { label: 'CMMD↓', values: [2.397, 2.448, 2.318, 2.191], note: '较前代 2.0 RGB 降低 0.127（−5.5%）。' },
+        'CLIP-I': { label: 'CLIP-I↑', values: [0.8823, 0.8818, 0.8893, 0.9207], note: '较前代 2.0 RGB 提高 0.0314（+3.5%）。' },
+        'LPIPS': { label: 'LPIPS↓', values: [0.1423, 0.1331, 0.1261, 0.1211], note: '较前代 2.0 RGB 降低 0.0050（−4.0%）。四项指标一致改善（厂商自报）。' }
+      }
+    };
+
+    const DEPLOY_ROWS = [
+      { name: 'TripoSR', task: '单图前向重建（顶点色/烘焙 UV，无 PBR）', speed: 'A100 下 <0.5 秒（单次前向）', vramText: '约 6 GB', vramNum: 6, hasPBR: false, globalOpen: true, scale: '轻量前向 Transformer', license: 'MIT，无地域与用户数限制', src: '第三方评测引用原论文' },
+      { name: 'MatFuse (2024)', task: '二维 SVBRDF 四通道 PBR 贴图', speed: '未披露单图秒数（1000 步 DDIM）', vramText: '最低 12 GB；512²≈18 GB，768²<24 GB', vramNum: 18, hasPBR: true, globalOpen: true, scale: '~16万材质/320万渲染', license: '公开研究代码与权重', src: '同行评审与官方仓库' },
+      { name: 'DreamMat (2024)', task: '既有 3D 网格可重光照 PBR 材质', speed: '首次 Blender 预渲染 ~15 分钟 (4090)，总时长未披露', vramText: '已测 3090/4090/V100/A6000', vramNum: 24, hasPBR: true, globalOpen: true, scale: '124.3万条目；8×V100', license: '第三方笔记称 MIT 许可', src: '论文/仓库与笔记' },
+      { name: 'DiffusionLight (2024)', task: '单图 HDR 环境光照探针', speed: '后续对照测得 ~61 秒', vramText: 'SDXL + LoRA 级别', vramNum: 16, hasPBR: true, globalOpen: true, scale: '基于 SDXL 微调', license: '开源代码', src: '论文/仓库与对照实验' },
+      { name: 'TRELLIS (2025)', task: '3DGS / 辐射场 / 网格（GLB 烘焙外观）', speed: '约 10 秒（CFG=3，50 步采样）', vramText: 'v1 未单列最低；v2 ≥24 GB', vramNum: 24, hasPBR: false, globalOpen: true, scale: '342M/1.1B/2B；500K 资产', license: 'v1 声明开源；v2 为 MIT', src: '同行评审与第三方追踪' },
+      { name: 'Hunyuan3D-2.1 (2025)', task: '高精 3D 网格 + 多视角物理 PBR 贴图', speed: '蒸馏 Turbo/Fast 缩减步数（无单一秒数）', vramText: '形状 10 GB / 贴图 21 GB / 联合 ~29 GB', vramNum: 29, hasPBR: true, globalOpen: false, scale: 'Shape 3.3B + Paint 2B', license: '社区许可排除欧盟、英国与韩国', src: '官方仓库及博客' },
+      { name: 'Meshtron (2024)', task: '原生紧凑 3D 网格（可控面数/四边面）', speed: '较基线提升 2.5× token 吞吐', vramText: '训练与推理显存节省 >50%', vramNum: 24, hasPBR: false, globalOpen: false, scale: '最高 64K 面，8× 分辨率', license: '报告/预印本（未确认全量权重）', src: '厂商博客与预印本' }
+    ];
+
+    const DREAMMAT_STAGES = [
+      { id: 0, step: 'Stage 1A', title: '几何条件约束', desc: '将目标三维网格渲染为法线图（Normal）与深度图（Depth），经 ControlNet 接入 Stable Diffusion v2.1，确保生成着色表面在多视角下的几何边界一致。' },
+      { id: 1, step: 'Stage 1B', title: '6 材质环境光上下文', desc: '创新性地输入六种预定义参考材质在当前特定环境光下的渲染图作为显式光照条件，让扩散模型学会“给定几何 + 环境光 → 对应高光阴影”，基于 1,242,880 组条目在 8×V100 训练 3 epoch（batch 256，14,565 步）。' },
+      { id: 2, step: 'Stage 2A', title: '蒙特卡洛物理渲染', desc: '面向任意无纹理网格与文本提示，从当前优化的 PBR 参数（albedo、roughness、metallic）及随机预定义环境光出发，执行可微蒙特卡洛渲染。' },
+      { id: 3, step: 'Stage 2B', title: 'CSD 损失物理蒸馏', desc: '把渲染图与完全相同的环境光条件送入阶段一扩散先验，通过 CSD 损失反向优化材质参数；由于模型知晓照明归属，梯度优先将高光阴影从反照率中剥离，支持逐部件装配与重光照（RTX 4090 首次 Blender 预渲染约 15 分钟）。' }
+    ];
+
+    const GEO_PILLARS = {
+      clay: {
+        badge: '核心 #3 · ACM TOG / SIGGRAPH 2024 荣誉提名 · 同行评审',
+        title: 'CLAY：大规模多条件隐式神经场（3DShape2VecSet 路线）',
+        summary: '验证了大规模扩散模型生成高精复杂 3D 资产的可行性，并商业化落地为 Rodin Gen-1。承袭 3DShape2VecSet 不规则向量集潜空间，规避体素立方级开销，亦启发后续 VAST/Tripo 与腾讯 Hunyuan3D 等基础模型。',
+        points: [
+          ['可控条件', '统一融合模糊草图、文本描述、参考图像与粗粒度输入代理几何（input geometries），实现“先搭粗模、再添细节”连续引导。'],
+          ['参数参考', '第三方社区整理文档记录为约 1.5B 参数（非公开摘要页直接数字，需审慎参照）。'],
+          ['工程短板', '相比锚定体素表面的后续表征，缺免微调局部 3D 编辑；等值面抽取三角网格偏致密。'],
+          ['证据缺口', '公开可核验文献摘要未完整披露定量误差表与单资产推理耗时。']
+        ],
+        accent: 'stone'
+      },
+      trellis: {
+        badge: '核心 #4 · CVPR 2025 · 同行评审',
+        title: 'TRELLIS：稀疏结构化潜空间（SLAT）与免微调局部编辑',
+        summary: '微软研究院提出 SLAT（Structured LATents），在与物体表面相交的稀疏激活体素网格上定义局部潜变量，并融合强大视觉基础模型的多视角特征，借助纠正流 Transformer（342M / 1.1B / 2B）实现免三维拟合训练。',
+        points: [
+          ['多格式统一解码', '同一组 SLAT 潜变量可分别解码为 3D 高斯溅射、辐射场与三角网格（导出 GLB 时将 3DGS 外观烘焙至网格）。'],
+          ['免微调局部编辑', '依托表面空间显式对应关系，支持对局部区域执行删除、添加或替换（如机甲移除双臂、换履带底盘）并保持风格一致。'],
+          ['训练与速度', '从 Objaverse(XL)、ABO、3D-FUTURE、HSSD 筛选约 500K 资产；XL 用 64×A100 训练 400K 步；推理 CFG=3、50 步约 10 秒。'],
+          ['诚实局限与 2026 升级', '官方负责任 AI 声明提示其偏艺术化风格、写实物体仍有限；2026 年已推出 MIT 开源 4B 升级版 TRELLIS 2（≥24 GB，擅长薄壁开放几何）。']
+        ],
+        accent: 'tealcg'
+      },
+      native: {
+        badge: '核心 #5 & 前沿 · MeshGPT → Meshtron → TreeMeshGPT → Nexus',
+        title: '原生艺术家拓扑生成：从序列壁垒到非自回归整体扩散',
+        summary: '为绕过等值面抽取造成的杂乱致密网格，原生路线直接生成低面数、锐利边缘的三角/四边面拓扑，以满足实时光栅化、UV 展开与骨骼变形要求。',
+        points: [
+          ['MeshGPT (CVPR 2024)', '图卷积 + RVQ 三角面词表（6 个 192 维嵌入/面）+ 解码器 Transformer；早期序列墙上限约 1.6K 三角面；非商用开发许可。'],
+          ['Meshtron (NVIDIA 2024.12)', '三级沙漏 Transformer + 滚动 KV-cache 将上限扩至 64K 面（40×），暴露点云/面数/四边面比例/创造度四接口；仍受制于艺术数据稀缺。'],
+          ['TreeMeshGPT (2025.03)', '引入树形 DFS 排序与“每面 2 token”编码，序列长度压至朴素 9-token 方案的 22%，增强局部流形生长。'],
+          ['Nexus (SIGGRAPH 2026)', '跳出逐面自回归单向序列，提出解耦顶点与拓扑的扩散模型实现整体式（holistic）原生网格生成。']
+        ],
+        accent: 'sagecg'
+      }
+    };
+
+    const INDUSTRY_TIMELINE = [
+      { date: '2024.03–05', org: 'Adobe Substance 3D', event: 'Firefly 接入 Sampler / Stager', detail: '推出 Text to Texture、四图平铺 Text to Pattern、Image to Texture 与 Generative Background，可回流节点流。' },
+      { date: '2024.06', org: '创作者社区反馈', event: '早期成熟度落差显现', detail: '官方社区讨论指出早期 Sampler 生成功能在商业收费前仍需大幅完善，推动可控与标准路线。' },
+      { date: '2025.06.06', org: 'NVIDIA', event: 'Edify 退出 NIM 预览', detail: '宣布 Edify 不再作为 NIM 微服务预览提供，转而持续夯实 Omniverse 与 OpenUSD 物理 AI 底座。' },
+      { date: '2025', org: 'AOUSD 联盟', event: 'OpenUSD Core 1.0 确立', detail: '发布 Core Spec 1.0 与 v25.08 样条动画；MaterialX 推进机器可解析标准节点；10 月通过刚体物理规范草案。' },
+      { date: '2026.07', org: 'Adobe', event: 'OpenPBR 开源发布', detail: '发布 Designer 16、Sampler 6、Hard Surface Auto UV，并在 GitHub 开源生产级 OpenPBR（Trek 宣传称最高 3×，厂商口径）。' }
+    ];
+
+    const FAMILY_CARDS = [
+      { name: 'Hunyuan3D 3.x / 2.1', vendor: '腾讯', focus: '忠实参考图、表面细节扎实，适合手办与产品展示；第三方称 Hy3D 3.6 支持 2M 面与 8K PBR。', deploy: '2.x 可自托管（2.1 约 29 GB）；3.x 仅云托管', license: '2.x 排 EU/UK/KR；3.x 闭源', extra: '衍生 Omni / Studio / Part (P3-SAM + X-Part)' },
+      { name: 'TRELLIS 2', vendor: '微软', focus: '擅长树叶、笼子、灯笼等薄壁、开放与复杂几何体。', deploy: '可自托管（≥24 GB NVIDIA GPU）', license: '4B 参数，MIT 全开源', extra: '延续 CVPR 2025 SLAT 体系的高规模开放演进' },
+      { name: 'Tripo', vendor: 'VAST', focus: '硬表面与游戏就绪（game-ready）干净几何（道具、武器、载具），所需重拓扑最少。', deploy: '云端托管运行', license: '生产闭源（曾开源 TripoSR/SG）', extra: '侧重低返工率实时游戏资产交付' },
+      { name: 'Meshy', vendor: 'Meshy', focus: '偏重风格化角色与 3D 打印的多面手，内置绑骨与动画工具。', deploy: '云端托管运行', license: '闭源商业模型', extra: '面向独立创作者提供网页端全流程闭环' }
+    ];
+
+    const INTEROP_LAYERS = [
+      { name: 'AI 生成与代理创作层', desc: 'MatFuse / DreamMat / TRELLIS 2 / Hunyuan3D / VLM 代理调度，输出具备语义的几何、拓扑与物理参数。', cls: 'bg-ambercg/10 border-ambercg/30 text-ink' },
+      { name: '物理材质与节点规范层', desc: 'OpenPBR（2026.07 GitHub 开源实现）+ MaterialX 机器可解析 Standard Nodes，确保跨软件外观不失真。', cls: 'bg-tealcg/10 border-tealcg/30 text-ink' },
+      { name: '统一场景描述底座', desc: 'OpenUSD Core Specification 1.0（2025 确立），含 v25.08 样条动画及刚体物理草案，衔接多部件层级。', cls: 'bg-sagecg/10 border-sagecg/30 text-ink' },
+      { name: 'DCC 工具与 Hydra 渲染层', desc: 'Substance 3D、Houdini Solaris、UE、Unity、Blender、Maya、Omniverse；Hydra 委托涵盖 3Delight、AMD ProRender、V-Ray、OSPRay、MoonRay。', cls: 'bg-sand border-line text-ink' }
+    ];
+
+    const CHALLENGES = [
+      {
+        title: '① 高质量三维与多瓣材质数据的结构性稀缺',
+        tag: '数据瓶颈',
+        body: '相比互联网规模图文视频，兼具整洁四边面拓扑、合理 UV 与分层 PBR 参数的 3D 资产极度匮乏，同时制约原生网格扩展（Meshtron）、真实域泛化（TRELLIS 艺术偏置）及光学复杂度上限（单一 GGX 局限）。破局路径：① 程序化数据增强（SIGGRAPH 2026 多瓣增强、VLM 演化 50.4K 程序）；② 二维图像/视频扩散先验反哺三维几何与神经材质。'
+      },
+      {
+        title: '② “视觉合理”与“物理严格一致”之间的张力',
+        tag: '物理可信度',
+        body: '扩散先验驱动的逆向渲染与光照估计未必满足能量守恒与光度准确性——对照实验中 DiffusionLight 仅需 61 秒，但物理一致性弱于优化法（DPI 453s）；DreamMat 亦须在预处理耗时与有限环境光间折中。未来需将可微光线追踪、条件混合路径引导及非可微算子神经代理梯度（如 ZeroGrads, SIGGRAPH 2024）融入采样循环。'
+      },
+      {
+        title: '③ 非破坏性编辑与专业拓扑 / UV 兼容性',
+        tag: '管线集成',
+        body: '纯位图贴图生成缺少节点图语义与分辨率无关性；缺乏部件语义拆分（CAST、Hunyuan3D Part）、合理 UV 与四边面流向的网格可能使修模成本抵消生成提速。更具可行性的方向是“神经初稿 + 可解释程序化/参数化结构（节点图、B-rep、样条、5D 服装样片）+ 局域化编辑接口”的混合管线。'
+      },
+      {
+        title: '④ 跨任务统一评测基准的严重缺失',
+        tag: '评价体系',
+        body: '现有工作指标割裂：MatFuse 用 CLIP-IQA/FID，TRELLIS 用 CLIP/FD/KD/FD_point，Hunyuan3D-2.1 自报 ULIP/Uni3D/CMMD/LPIPS，MeshGPT 用 ShapeNetV2 单类 COV/FID，重光照与拓扑仍依赖主观用户研究，且多缺失统一硬件耗时。建立涵盖重光照物理误差、四边面质量、UV 拉伸率与局部编辑稳定性的独立基准亟待推进。'
+      },
+      {
+        title: '⑤ 前沿架构与系统形态的四大收敛趋势',
+        tag: '2026+ 趋势',
+        body: '（1）架构走向解耦扩散与少步流生成（Nexus 整体式网格扩散、累计流图 Cumulative Flow Maps）；（2）对象由静态单体迈向装配场景与交互式世界（组件重建、5D 服装粒子、流式动作 ARDY、全景漫游 OmniRoam）；（3）交互迈向代理化（agentic）VLM 调度算子协同；（4）语义输出原生对接 OpenUSD、MaterialX 与 OpenPBR。'
+      }
+    ];
+
+    const charts = {};
+    let state = {
+      activeTab: 'overview',
+      courseModule: 'material',
+      matfuseMasked: { diffuse: false, normal: false, roughness: true, specular: true },
+      matfuseSeed: 1,
+      dreammatStage: 0,
+      matFilter: 'all',
+      geoPillar: 'trellis',
+      trellisTask: 'text',
+      trellisMetric: 'FD_dinov2',
+      hy3dGeomMetric: 'ULIP-I',
+      hy3dMatMetric: 'CLIP-FID',
+      depVram: 999,
+      depPbr: false,
+      depGlobalOpen: false,
+      litRole: 'all',
+      litEvidence: 'all',
+      litQuery: '',
+      interopIdx: 0,
+      openChallenge: 0
+    };
+
+    const PALETTE = {
+      teal: '#235D68',
+      tealSoft: 'rgba(35, 93, 104, 0.78)',
+      amber: '#B8663B',
+      amberSoft: 'rgba(184, 102, 59, 0.80)',
+      sage: '#5C735B',
+      sageSoft: 'rgba(92, 115, 91, 0.78)',
+      muted: '#CFC9BC',
+      ink: '#1F2421',
+      graphite: '#565B57',
+      grid: '#EAE4D8'
+    };
+
+    function wrapLabel(str, maxVisualLen = 16) {
+      if (typeof str !== 'string') return str;
+      let width = 0;
+      const lines = [];
+      let cur = '';
+      for (const ch of str) {
+        const w = ch.charCodeAt(0) > 255 ? 1.8 : 1.0;
+        if (width + w > maxVisualLen && cur.length > 0) {
+          lines.push(cur);
+          cur = ch;
+          width = w;
+        } else {
+          cur += ch;
+          width += w;
+        }
+      }
+      if (cur) lines.push(cur);
+      return lines.length > 1 ? lines : str;
+    }
+
+    function destroyChart(id) {
+      if (charts[id]) {
+        charts[id].destroy();
+        delete charts[id];
+      }
+    }
+
+    Chart.defaults.font.family = '"Noto Sans SC", "PingFang SC", system-ui, sans-serif';
+    Chart.defaults.color = PALETTE.graphite;
+
+    function initOverviewCharts() {
+      const ctx = document.getElementById('chart-lit-distribution');
+      if (!ctx) return;
+      destroyChart('litDist');
+      const years = [2020, 2023, 2024, 2025, 2026];
+      const tracks = ['PBR 材质与光照', '几何与可控性', '原生拓扑与系统'];
+      const trackColors = [PALETTE.amber, PALETTE.teal, PALETTE.sage];
+
+      const datasets = tracks.map((tr, i) => ({
+        label: tr,
+        backgroundColor: trackColors[i],
+        borderRadius: 4,
+        maxBarThickness: 38,
+        data: years.map(y => LITERATURE_DATA.filter(d => d.year === y && d.track === tr).length)
+      }));
+
+      charts.litDist = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: years.map(y => `${y} 年`), datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                footer: items => {
+                  const total = items.reduce((s, it) => s + it.parsed.y, 0);
+                  return `当年收录合计：${total} 项`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: PALETTE.grid } }
+          }
+        }
+      });
+    }
+
+    function initMaterialCharts() {
+      const ctxVram = document.getElementById('chart-matfuse-vram');
+      if (ctxVram) {
+        destroyChart('matfuseVram');
+        charts.matfuseVram = new Chart(ctxVram, {
+          type: 'bar',
+          data: {
+            labels: [
+              wrapLabel('仓库最低推理要求', 14),
+              wrapLabel('512×512 生成', 14),
+              wrapLabel('768×768 (<24GB)', 14)
+            ],
+            datasets: [{
+              label: '显存占用 (GB)',
+              data: [12, 18, 24],
+              backgroundColor: [PALETTE.muted, PALETTE.amberSoft, PALETTE.amber],
+              borderRadius: 6,
+              maxBarThickness: 56
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => ctx.dataIndex === 2
+                    ? '略低于 24 GB（论文原文表述上限）'
+                    : `约 ${ctx.parsed.y} GB VRAM`
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false } },
+              y: { beginAtZero: true, max: 28, title: { display: true, text: 'GB', font: { size: 11 } }, grid: { color: PALETTE.grid } }
+            }
+          }
+        });
+      }
+
+      const ctxDL = document.getElementById('chart-diffusionlight');
+      if (ctxDL) {
+        destroyChart('diffusionLight');
+        charts.diffusionLight = new Chart(ctxDL, {
+          type: 'bar',
+          data: {
+            labels: [
+              wrapLabel('DiffusionLight (SDXL+LoRA)', 16),
+              wrapLabel('对照研究自身优化法', 16),
+              wrapLabel('DPI 物理优化基线', 16)
+            ],
+            datasets: [{
+              label: '耗时 (秒，越低越快)',
+              data: [61, 105, 453],
+              backgroundColor: [PALETTE.amber, PALETTE.tealSoft, PALETTE.muted],
+              borderRadius: 6,
+              maxBarThickness: 36
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const extra = ctx.dataIndex === 0 ? '（速度快 7.4× 于 DPI，但物理一致性不足）' : '';
+                    return `${ctx.parsed.x} 秒 ${extra}`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { beginAtZero: true, max: 500, title: { display: true, text: '秒 (512×256 球面评测)', font: { size: 11 } }, grid: { color: PALETTE.grid } },
+              y: { grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+    function initGeometryCharts() {
+      const ctxFaces = document.getElementById('chart-mesh-faces');
+      if (ctxFaces) {
+        destroyChart('meshFaces');
+        charts.meshFaces = new Chart(ctxFaces, {
+          type: 'bar',
+          data: {
+            labels: [wrapLabel('早期自回归 (MeshGPT等)', 12), wrapLabel('Meshtron (沙漏)', 12)],
+            datasets: [{
+              label: '三角面数上限 (K)',
+              data: [1.6, 64],
+              backgroundColor: [PALETTE.muted, PALETTE.teal],
+              borderRadius: 6,
+              maxBarThickness: 48
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: c => `${c.parsed.y}K 三角面` } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+              y: { beginAtZero: true, max: 72, grid: { color: PALETTE.grid }, title: { display: true, text: 'K 面', font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      const ctxTok = document.getElementById('chart-mesh-tokens');
+      if (ctxTok) {
+        destroyChart('meshTokens');
+        charts.meshTokens = new Chart(ctxTok, {
+          type: 'bar',
+          data: {
+            labels: [wrapLabel('朴素坐标编码 (3×3)', 12), wrapLabel('TreeMeshGPT (DFS)', 12)],
+            datasets: [{
+              label: 'Token / 面',
+              data: [9, 2],
+              backgroundColor: [PALETTE.muted, PALETTE.sage],
+              borderRadius: 6,
+              maxBarThickness: 48
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: c => c.dataIndex === 1 ? '2 token/面（约为朴素方案 22.2%）' : '9 token/面（100% 基准）'
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+              y: { beginAtZero: true, max: 11, grid: { color: PALETTE.grid }, title: { display: true, text: 'Token/面', font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      const ctxCov = document.getElementById('chart-meshgpt-cov');
+      if (ctxCov) {
+        destroyChart('meshCov');
+        charts.meshCov = new Chart(ctxCov, {
+          type: 'bar',
+          data: {
+            labels: ['PolyGen (2020)', 'MeshGPT (2024)'],
+            datasets: [{
+              label: 'COV↑ (单类别)',
+              data: [31.22, 43.28],
+              backgroundColor: [PALETTE.muted, PALETTE.teal],
+              borderRadius: 6,
+              maxBarThickness: 32
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: c => `COV = ${c.parsed.x}（单类别微调）` } }
+            },
+            scales: {
+              x: { beginAtZero: true, max: 52, grid: { color: PALETTE.grid } },
+              y: { grid: { display: false } }
+            }
+          }
+        });
+      }
+    }
+
+    function renderTrellisBench() {
+      const taskObj = TRELLIS_BENCH[state.trellisTask];
+      const mObj = taskObj.metrics[state.trellisMetric];
+      const btnsContainer = document.getElementById('trellis-metric-btns');
+      btnsContainer.innerHTML = Object.entries(taskObj.metrics).map(([k, v]) => {
+        const active = k === state.trellisMetric;
+        return `<button data-metric="${k}" class="trellis-m-btn px-2.5 py-1 text-xs rounded-md transition-colors ${active ? 'bg-ink text-white' : 'bg-sand text-graphite hover:text-ink'}">${v.label}</button>`;
+      }).join('');
+      btnsContainer.querySelectorAll('.trellis-m-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.trellisMetric = b.dataset.metric;
+          renderTrellisBench();
+        });
+      });
+
+      const deltaCard = document.getElementById('trellis-delta-card');
+      deltaCard.innerHTML = `
+        <div class="text-[11px] text-tealcg font-medium mb-1">${taskObj.title} · ${mObj.label}</div>
+        <div class="flex items-baseline gap-2 mb-1">
+          <span class="font-mono text-2xl sm:text-3xl font-bold text-tealcg">${mObj.deltaPct}</span>
+          <span class="font-mono text-xs text-graphite">(${mObj.deltaAbs})</span>
+        </div>
+        <div class="text-xs text-graphite leading-relaxed">
+          <strong>${mObj.target}</strong> 实得 <span class="font-mono font-bold text-ink">${mObj.targetVal}</span>，相对本指标最强基线 <strong>${mObj.bestBase}</strong> (<span class="font-mono">${mObj.bestBaseVal}</span>) 实现上述改善。
+        </div>
+      `;
+
+      const ctx = document.getElementById('chart-trellis-bench');
+      if (!ctx) return;
+      destroyChart('trellisBench');
+
+      const labels = taskObj.methods.map((name, i) => mObj.daggerIdx.includes(i) ? `${name}†` : name);
+      const colors = taskObj.methods.map(name => {
+        if (name.startsWith('TRELLIS')) return PALETTE.teal;
+        if (name === mObj.bestBase) return PALETTE.amber;
+        return PALETTE.muted;
+      });
+
+      charts.trellisBench = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: labels.map(l => wrapLabel(l, 16)),
+          datasets: [{
+            label: mObj.label,
+            data: mObj.values,
+            backgroundColor: colors,
+            borderRadius: 6,
+            maxBarThickness: 48
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: c => {
+                  const name = taskObj.methods[c.dataIndex];
+                  const tag = name.startsWith('TRELLIS') ? ' [本模型]' : (name === mObj.bestBase ? ' [最强基线]' : '');
+                  return `${mObj.label}: ${c.parsed.y}${tag}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+            y: { beginAtZero: true, grid: { color: PALETTE.grid } }
+          }
+        }
+      });
+    }
+
+    function renderHy3dCharts() {
+      const gBtns = document.getElementById('hy3d-geom-btns');
+      gBtns.innerHTML = Object.entries(HY3D_GEOM.metrics).map(([k, v]) => `
+        <button data-m="${k}" class="hy3d-g-btn px-2 py-1 text-[11px] rounded ${state.hy3dGeomMetric === k ? 'bg-tealcg text-white' : 'bg-sand text-graphite'}">${v.label}</button>
+      `).join('');
+      gBtns.querySelectorAll('.hy3d-g-btn').forEach(b => b.addEventListener('click', () => {
+        state.hy3dGeomMetric = b.dataset.m;
+        renderHy3dCharts();
+      }));
+
+      const gMetric = HY3D_GEOM.metrics[state.hy3dGeomMetric];
+      document.getElementById('hy3d-geom-note').textContent = gMetric.note;
+      const gCtx = document.getElementById('chart-hy3d-geom');
+      if (gCtx) {
+        destroyChart('hy3dGeom');
+        charts.hy3dGeom = new Chart(gCtx, {
+          type: 'bar',
+          data: {
+            labels: HY3D_GEOM.methods.map(l => wrapLabel(l, 13)),
+            datasets: [{
+              label: gMetric.label,
+              data: gMetric.values,
+              backgroundColor: HY3D_GEOM.methods.map(m => m.includes('Hunyuan3D') ? PALETTE.amber : (m === 'TRELLIS' ? PALETTE.teal : PALETTE.muted)),
+              borderRadius: 5,
+              maxBarThickness: 32
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: {
+                beginAtZero: false,
+                suggestedMin: Math.min(...gMetric.values) * 0.9,
+                grid: { color: PALETTE.grid }
+              },
+              y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      const mBtns = document.getElementById('hy3d-mat-btns');
+      mBtns.innerHTML = Object.entries(HY3D_MAT.metrics).map(([k, v]) => `
+        <button data-m="${k}" class="hy3d-m-btn px-2 py-1 text-[11px] rounded ${state.hy3dMatMetric === k ? 'bg-ambercg text-white' : 'bg-sand text-graphite'}">${v.label}</button>
+      `).join('');
+      mBtns.querySelectorAll('.hy3d-m-btn').forEach(b => b.addEventListener('click', () => {
+        state.hy3dMatMetric = b.dataset.m;
+        renderHy3dCharts();
+      }));
+
+      const mMetric = HY3D_MAT.metrics[state.hy3dMatMetric];
+      document.getElementById('hy3d-mat-note').textContent = mMetric.note;
+      const mCtx = document.getElementById('chart-hy3d-mat');
+      if (mCtx) {
+        destroyChart('hy3dMat');
+        charts.hy3dMat = new Chart(mCtx, {
+          type: 'bar',
+          data: {
+            labels: HY3D_MAT.methods.map(l => wrapLabel(l, 15)),
+            datasets: [{
+              label: mMetric.label,
+              data: mMetric.values,
+              backgroundColor: HY3D_MAT.methods.map(m => m.includes('2.1') ? PALETTE.amber : (m.includes('2.0') ? PALETTE.tealSoft : PALETTE.muted)),
+              borderRadius: 6,
+              maxBarThickness: 48
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+              y: {
+                beginAtZero: false,
+                suggestedMin: Math.min(...mMetric.values) * 0.92,
+                grid: { color: PALETTE.grid }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function initVramChart() {
+      const ctx = document.getElementById('chart-vram-compare');
+      if (!ctx) return;
+      destroyChart('vramCompare');
+      charts.vramCompare = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: [
+            wrapLabel('TripoSR (前向重建)', 16),
+            wrapLabel('Hunyuan3D-Shape-2.1 (仅形状)', 16),
+            wrapLabel('MatFuse (仓库最低要求)', 16),
+            wrapLabel('MatFuse (512×512)', 16),
+            wrapLabel('Hunyuan3D-Paint-2.1 (仅贴图)', 16),
+            wrapLabel('MatFuse (768×768 上限<24)', 16),
+            wrapLabel('TRELLIS 2 (推荐最低)', 16),
+            wrapLabel('Hunyuan3D-2.1 (联合部署)', 16)
+          ],
+          datasets: [{
+            label: '显存 (GB)',
+            data: [6, 10, 12, 18, 21, 24, 24, 29],
+            backgroundColor: [
+              PALETTE.sage, PALETTE.tealSoft, PALETTE.amberSoft, PALETTE.amberSoft,
+              PALETTE.amber, PALETTE.amber, PALETTE.teal, '#8C3F23'
+            ],
+            borderRadius: 5,
+            maxBarThickness: 26
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: c => c.dataIndex === 5 ? '略低于 24 GB（论文原文表述）' : `约 ${c.parsed.x} GB VRAM`
+              }
+            }
+          },
+          scales: {
+            x: { beginAtZero: true, max: 32, title: { display: true, text: 'VRAM (GB)', font: { size: 11 } }, grid: { color: PALETTE.grid } },
+            y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    function renderCourseModules() {
+      const grid = document.getElementById('course-module-grid');
+      grid.innerHTML = COURSE_MODULES.map(m => {
+        const active = m.id === state.courseModule;
+        const activeCls = m.accent === 'ambercg'
+          ? 'bg-ambercg/10 border-ambercg text-ink'
+          : (m.accent === 'sagecg' ? 'bg-sagecg/10 border-sagecg text-ink' : 'bg-tealcg/10 border-tealcg text-ink');
+        return `
+          <button data-mid="${m.id}" class="course-mod-btn text-left p-3.5 rounded-lg border transition-all ${active ? activeCls + ' shadow-sm' : 'bg-paper border-line text-graphite hover:bg-sand'}">
+            <div class="text-base mb-1">${m.icon}</div>
+            <div class="font-bold text-xs sm:text-sm text-ink">${m.title}</div>
+            <div class="font-mono text-[10px] text-stone mt-0.5">${m.sub}</div>
+          </button>
+        `;
+      }).join('');
+      grid.querySelectorAll('.course-mod-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.courseModule = btn.dataset.mid;
+          renderCourseModules();
+        });
+      });
+
+      const cur = COURSE_MODULES.find(x => x.id === state.courseModule);
+      document.getElementById('course-module-detail').innerHTML = `
+        <div class="flex items-center gap-2 mb-3">
+          <span class="text-lg">${cur.icon}</span>
+          <h3 class="font-serif text-base font-bold text-ink">${cur.title}（${cur.sub}）</h3>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs leading-relaxed">
+          <div class="bg-white border border-line rounded-lg p-3.5">
+            <div class="font-bold text-stone mb-1">传统算法与制作流程</div>
+            <div class="text-graphite">${cur.traditional}</div>
+          </div>
+          <div class="bg-rust/5 border border-rust/20 rounded-lg p-3.5">
+            <div class="font-bold text-rust mb-1">核心瓶颈与质量难题</div>
+            <div class="text-graphite">${cur.bottleneck}</div>
+          </div>
+          <div class="bg-tealcg/5 border border-tealcg/20 rounded-lg p-3.5">
+            <div class="font-bold text-tealcg mb-1">现代计算与生成式突破</div>
+            <div class="text-ink">${cur.modern}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMatFuseChannels() {
+      const specs = [
+        { key: 'diffuse', label: 'Diffuse 反照率', ch: 'ch 0–2', style: state.matfuseSeed % 2 === 0 ? 'linear-gradient(135deg,#B8663B,#D99A6C,#924A27)' : 'linear-gradient(135deg,#8F6248,#C48E6A,#6B422E)' },
+        { key: 'normal', label: 'Normal 法线', ch: 'ch 3–5', style: state.matfuseSeed % 2 === 0 ? 'linear-gradient(135deg,#7A78F0,#8EA6F8,#6C6AE0)' : 'linear-gradient(135deg,#817FF5,#99B2FA,#6D6BE4)' },
+        { key: 'roughness', label: 'Roughness 粗糙度', ch: 'ch 6–8', style: state.matfuseSeed % 2 === 0 ? 'repeating-linear-gradient(45deg,#555,#555 8px,#8a8a8a 8px,#8a8a8a 16px)' : 'repeating-linear-gradient(-45deg,#3d3d3d,#3d3d3d 10px,#9a9a9a 10px,#9a9a9a 20px)' },
+        { key: 'specular', label: 'Specular 镜面反射', ch: 'ch 9–11', style: state.matfuseSeed % 2 === 0 ? 'radial-gradient(circle at 30% 30%,#e8e8e8,#787878,#2c2c2c)' : 'radial-gradient(circle at 70% 40%,#f0f0f0,#8e8e8e,#383838)' }
+      ];
+      const container = document.getElementById('matfuse-channels');
+      container.innerHTML = specs.map(s => {
+        const masked = state.matfuseMasked[s.key];
+        return `
+          <button data-ch="${s.key}" class="mf-ch-btn text-left rounded-lg border overflow-hidden transition-all ${masked ? 'border-ambercg ring-2 ring-ambercg/30' : 'border-line hover:border-tealcg'}">
+            <div class="h-14 relative flex items-center justify-center" style="background:${s.style}">
+              ${masked ? '<div class="absolute inset-0 bg-ink/70 flex items-center justify-center text-[11px] font-mono text-white font-bold">MASKED</div>' : '<div class="absolute bottom-1 right-1 text-[9px] px-1 rounded bg-white/85 text-ink font-mono">KEEP</div>'}
+            </div>
+            <div class="p-2 bg-white">
+              <div class="text-[11px] font-bold text-ink truncate">${s.label}</div>
+              <div class="text-[10px] font-mono text-stone">${s.ch}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+      container.querySelectorAll('.mf-ch-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.matfuseMasked[b.dataset.ch] = !state.matfuseMasked[b.dataset.ch];
+          renderMatFuseChannels();
+        });
+      });
+
+      const maskedList = specs.filter(s => state.matfuseMasked[s.key]).map(s => s.label);
+      const keptList = specs.filter(s => !state.matfuseMasked[s.key]).map(s => s.label);
+      document.getElementById('matfuse-status').innerHTML = maskedList.length === 0
+        ? '当前未遮蔽任何通道：点击卡片选择需要由扩散模型重新生成的 SVBRDF 属性（可整通道替换，模拟体积修复）。'
+        : `将锁定保留 <strong class="text-tealcg">${keptList.join('、') || '无'}</strong>，仅对 <strong class="text-ambercg">${maskedList.join('、')}</strong>（共 ${maskedList.length * 3}/12 潜通道）执行重生成。`;
+    }
+
+    function renderDreamMatSteps() {
+      const container = document.getElementById('dreammat-steps');
+      container.innerHTML = DREAMMAT_STAGES.map(st => {
+        const active = st.id === state.dreammatStage;
+        return `
+          <button data-st="${st.id}" class="dm-st-btn text-left p-3.5 rounded-lg border transition-all ${active ? 'bg-ambercg/10 border-ambercg text-ink shadow-sm' : 'bg-paper border-line text-graphite hover:bg-sand'}">
+            <div class="font-mono text-[10px] font-bold ${active ? 'text-ambercg' : 'text-stone'}">${st.step}</div>
+            <div class="font-bold text-xs sm:text-sm text-ink mt-1">${st.title}</div>
+          </button>
+        `;
+      }).join('');
+      container.querySelectorAll('.dm-st-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.dreammatStage = Number(b.dataset.st);
+          renderDreamMatSteps();
+        });
+      });
+      const cur = DREAMMAT_STAGES[state.dreammatStage];
+      document.getElementById('dreammat-detail').innerHTML = `<strong class="text-ink">${cur.step} · ${cur.title}：</strong>${cur.desc}`;
+    }
+
+    function renderMatTable() {
+      const rows = state.matFilter === 'all' ? MAT_TABLE_ROWS : MAT_TABLE_ROWS.filter(r => r.group === state.matFilter);
+      document.getElementById('mat-table-body').innerHTML = rows.map(r => `
+        <tr class="hover:bg-paper/60">
+          <td class="p-3 font-semibold text-ink">${r.name}</td>
+          <td class="p-3 text-graphite">${r.rep}</td>
+          <td class="p-3 text-graphite">${r.physics}</td>
+          <td class="p-3 text-graphite">${r.control}</td>
+          <td class="p-3 text-graphite">${r.data}</td>
+          <td class="p-3 text-graphite">${r.cost}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderGeoPillar() {
+      const cur = GEO_PILLARS[state.geoPillar];
+      document.querySelectorAll('.geo-pillar-btn').forEach(b => {
+        const active = b.dataset.pillar === state.geoPillar;
+        b.className = `geo-pillar-btn px-4 py-2 rounded-lg text-xs sm:text-sm font-medium border transition-colors ${active ? 'bg-tealcg text-white border-tealcg' : 'bg-sand text-graphite hover:text-ink border-line'}`;
+      });
+      document.getElementById('geo-pillar-content').innerHTML = `
+        <div class="bg-paper border border-line rounded-xl p-5">
+          <span class="text-[11px] font-mono text-tealcg font-medium">${cur.badge}</span>
+          <h2 class="font-serif text-xl font-bold text-ink mt-1 mb-2">${cur.title}</h2>
+          <p class="text-xs sm:text-sm text-graphite leading-relaxed mb-4">${cur.summary}</p>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            ${cur.points.map(([k, v]) => `
+              <div class="bg-white border border-line rounded-lg p-3.5 text-xs leading-relaxed">
+                <div class="font-bold text-ink mb-1">${k}</div>
+                <div class="text-graphite">${v}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGeoTable() {
+      document.getElementById('geo-table-body').innerHTML = GEO_TABLE_ROWS.map(r => `
+        <tr class="hover:bg-paper/60">
+          <td class="p-3 font-semibold text-ink">${r.name}</td>
+          <td class="p-3 text-graphite">${r.rep}</td>
+          <td class="p-3 text-graphite">${r.paradigm}</td>
+          <td class="p-3 text-graphite">${r.control}</td>
+          <td class="p-3 text-graphite">${r.edit}</td>
+          <td class="p-3 font-mono text-[11px] text-ink">${r.scale}</td>
+          <td class="p-3 text-graphite">${r.flaw}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderDeployTable() {
+      const filtered = DEPLOY_ROWS.filter(r => {
+        if (r.vramNum > state.depVram) return false;
+        if (state.depPbr && !r.hasPBR) return false;
+        if (state.depGlobalOpen && !r.globalOpen) return false;
+        return true;
+      });
+      document.getElementById('deploy-table-body').innerHTML = filtered.length === 0
+        ? `<tr><td colspan="7" class="p-6 text-center text-stone">当前约束条件下无匹配方案，可适当放宽显存上限或许可条件。</td></tr>`
+        : filtered.map(r => `
+          <tr class="hover:bg-paper/60">
+            <td class="p-3 font-semibold text-ink">${r.name}</td>
+            <td class="p-3 text-graphite">${r.task}</td>
+            <td class="p-3 text-graphite">${r.speed}</td>
+            <td class="p-3 font-mono text-[11px] text-ink">${r.vramText}</td>
+            <td class="p-3 text-graphite">${r.scale}</td>
+            <td class="p-3 ${r.globalOpen ? 'text-sagecg' : 'text-rust font-medium'}">${r.license}</td>
+            <td class="p-3 text-stone">${r.src}</td>
+          </tr>
+        `).join('');
+
+      const rec = document.getElementById('dep-recommendation');
+      if (state.depVram <= 8) {
+        rec.innerHTML = state.depPbr
+          ? '<strong class="text-rust">提示：</strong>8 GB 显存内尚无成熟开源 3D PBR 生成模型，建议先用 TripoSR 白模预览或借助云端托管。'
+          : '<strong class="text-sagecg">推荐：</strong>在 ≤8 GB 消费级显卡下，<strong>TripoSR</strong>（&lt;0.5s, 6 GB, MIT）具备显著性价比。';
+      } else if (state.depVram <= 24) {
+        rec.innerHTML = '<strong class="text-tealcg">推荐：</strong>24 GB 工作站档位可覆盖 <strong>MatFuse</strong>（512²/768² PBR 贴图）、<strong>DreamMat</strong>（离线精调）及 <strong>TRELLIS 2</strong>（MIT 开源 4B）。';
+      } else {
+        rec.innerHTML = '<strong class="text-ink">决策要点：</strong>≥29 GB 时 <strong>Hunyuan3D-2.1</strong> 可全栈自托管 PBR 资产；若面向欧盟/英国/韩国商业分发，请优先核查许可证排除条款（如 MIT 体系更稳健）。';
+      }
+    }
+
+    function evidenceBadge(ev) {
+      if (ev === '同行评审') return 'bg-tealcg/10 text-tealcg border-tealcg/20';
+      return 'bg-ochre/10 text-ochre border-ochre/25';
+    }
+
+    function renderLiterature() {
+      const q = state.litQuery.trim().toLowerCase();
+      const filtered = LITERATURE_DATA.filter(d => {
+        if (state.litRole !== 'all' && d.role !== state.litRole) return false;
+        if (state.litEvidence === '同行评审' && d.evidence !== '同行评审') return false;
+        if (state.litEvidence === '预印本' && d.evidence === '同行评审') return false;
+        if (q) {
+          const blob = `${d.name} ${d.fullTitle} ${d.authors} ${d.venue} ${d.representation} ${d.breakthrough} ${d.specs}`.toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('lit-count-display').textContent = `显示 ${filtered.length} / ${LITERATURE_DATA.length} 项文献`;
+      const grid = document.getElementById('lit-cards-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white border border-line rounded-xl p-10 text-center text-stone text-sm">未找到匹配的文献记录，请尝试清空搜索或切换筛选条件。</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(d => `
+        <article data-id="${d.id}" class="lit-card cursor-pointer bg-white border border-line rounded-xl p-5 hover:border-tealcg hover:shadow-sm transition-all flex flex-col">
+          <div class="flex items-start justify-between gap-2 mb-2">
+            <div class="flex flex-wrap gap-1.5">
+              <span class="text-[10px] px-2 py-0.5 rounded-full font-medium ${d.role === '核心精析' ? 'bg-ambercg/15 text-ambercg' : 'bg-sand text-graphite'}">${d.role}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full border ${evidenceBadge(d.evidence)}">${d.evidence}</span>
+            </div>
+            <span class="font-mono text-xs text-stone shrink-0">${d.year}</span>
+          </div>
+          <h3 class="font-serif text-base font-bold text-ink mb-1">${d.name}</h3>
+          <div class="text-[11px] text-stone mb-2">${d.venue}</div>
+          <p class="text-xs text-graphite leading-relaxed mb-3 flex-1">${d.breakthrough}</p>
+          <div class="pt-2.5 border-t border-line flex items-center justify-between text-[11px]">
+            <span class="text-graphite truncate max-w-[75%]">${d.track}</span>
+            <span class="text-tealcg font-medium shrink-0">详情 →</span>
+          </div>
+        </article>
+      `).join('');
+
+      grid.querySelectorAll('.lit-card').forEach(c => {
+        c.addEventListener('click', () => openDrawer(c.dataset.id));
+      });
+    }
+
+    function openDrawer(id) {
+      const d = LITERATURE_DATA.find(x => x.id === id);
+      if (!d) return;
+      document.getElementById('drawer-header').innerHTML = `
+        <div class="flex flex-wrap gap-1.5 mb-1.5">
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-ambercg/15 text-ambercg font-medium">${d.role}</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full border ${evidenceBadge(d.evidence)}">${d.evidence}</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-line text-graphite font-mono">${d.year}</span>
+        </div>
+        <h2 class="font-serif text-xl font-bold text-ink">${d.name}</h2>
+        <div class="text-[11px] text-stone mt-0.5">${d.fullTitle}</div>
+      `;
+      document.getElementById('drawer-body').innerHTML = `
+        <div class="bg-paper border border-line rounded-lg p-3.5 text-xs space-y-1.5">
+          <div><strong class="text-ink">作者 / 机构：</strong>${d.authors}</div>
+          <div><strong class="text-ink">发表载体：</strong>${d.venue}</div>
+          <div><strong class="text-ink">许可状态：</strong>${d.license}</div>
+        </div>
+        <div>
+          <h4 class="font-bold text-xs text-ink mb-1">核心表征与技术路线</h4>
+          <p class="text-xs bg-white border border-line rounded-lg p-3">${d.representation}</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-xs text-tealcg mb-1">针对传统痛点的关键突破</h4>
+          <p class="text-xs">${d.breakthrough}</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-xs text-ink mb-1">关键数据、参数与规模记录</h4>
+          <p class="text-xs font-mono bg-paper border border-line rounded-lg p-3 leading-relaxed">${d.specs}</p>
+        </div>
+        <div>
+          <h4 class="font-bold text-xs text-rust mb-1">局限性与证据缺口提示</h4>
+          <p class="text-xs bg-rust/5 border border-rust/20 rounded-lg p-3">${d.caveats}</p>
+        </div>
+      `;
+      const drawer = document.getElementById('lit-drawer');
+      drawer.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        document.getElementById('drawer-backdrop').classList.remove('opacity-0');
+        document.getElementById('drawer-panel').classList.remove('translate-x-full');
+      });
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer-backdrop').classList.add('opacity-0');
+      document.getElementById('drawer-panel').classList.add('translate-x-full');
+      setTimeout(() => document.getElementById('lit-drawer').classList.add('hidden'), 220);
+    }
+
+    function renderIndustry() {
+      document.getElementById('industry-timeline').innerHTML = INDUSTRY_TIMELINE.map(t => `
+        <div class="bg-paper border border-line rounded-lg p-4 flex flex-col">
+          <div class="font-mono text-xs font-bold text-tealcg">${t.date}</div>
+          <div class="text-[11px] text-stone mb-1">${t.org}</div>
+          <div class="font-bold text-sm text-ink mb-1.5">${t.event}</div>
+          <div class="text-xs text-graphite leading-relaxed flex-1">${t.detail}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('family-grid').innerHTML = FAMILY_CARDS.map(f => `
+        <div class="bg-paper border border-line rounded-lg p-4 flex flex-col gap-1.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-serif font-bold text-sm text-ink">${f.name}</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-line text-[10px] text-graphite">${f.vendor}</span>
+          </div>
+          <p class="text-graphite leading-relaxed">${f.focus}</p>
+          <div class="pt-1.5 border-t border-line space-y-0.5 text-[11px]">
+            <div><strong class="text-ink">部署：</strong>${f.deploy}</div>
+            <div><strong class="text-ink">许可：</strong>${f.license}</div>
+            <div class="text-stone">${f.extra}</div>
+          </div>
+        </div>
+      `).join('');
+
+      renderInterop();
+      renderChallenges();
+    }
+
+    function renderInterop() {
+      const container = document.getElementById('interop-stack');
+      container.innerHTML = INTEROP_LAYERS.map((l, i) => `
+        <button data-idx="${i}" class="iop-btn w-full text-left px-4 py-3 rounded-lg border transition-all flex items-center justify-between ${l.cls} ${state.interopIdx === i ? 'ring-2 ring-tealcg/40 font-bold' : 'opacity-85 hover:opacity-100'}">
+          <span class="text-xs sm:text-sm">${i + 1}. ${l.name}</span>
+          <span class="font-mono text-[10px]">${state.interopIdx === i ? '●' : '○'}</span>
+        </button>
+      `).join('');
+      container.querySelectorAll('.iop-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.interopIdx = Number(b.dataset.idx);
+          renderInterop();
+        });
+      });
+      document.getElementById('interop-detail').innerHTML = `<strong class="text-ink">${INTEROP_LAYERS[state.interopIdx].name}：</strong>${INTEROP_LAYERS[state.interopIdx].desc}`;
+    }
+
+    function renderChallenges() {
+      const container = document.getElementById('challenges-accordion');
+      container.innerHTML = CHALLENGES.map((c, i) => {
+        const open = state.openChallenge === i;
+        return `
+          <div class="border border-line rounded-lg overflow-hidden">
+            <button data-idx="${i}" class="ch-btn w-full text-left px-4 py-3 bg-paper hover:bg-sand transition-colors flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="font-serif font-bold text-sm text-ink truncate">${c.title}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-white border border-line text-graphite shrink-0">${c.tag}</span>
+              </div>
+              <span class="font-mono text-xs text-tealcg shrink-0">${open ? '−' : '+'}</span>
+            </button>
+            ${open ? `<div class="p-4 bg-white text-xs sm:text-sm text-graphite leading-relaxed border-t border-line">${c.body}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+      container.querySelectorAll('.ch-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const i = Number(b.dataset.idx);
+          state.openChallenge = state.openChallenge === i ? -1 : i;
+          renderChallenges();
+        });
+      });
+    }
+
+    function drawLightingDemo() {
+      const canvas = document.getElementById('canvas-lighting-demo');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      ctx.fillStyle = '#1E2321';
+      ctx.fillRect(0, 0, W, H);
+
+      const angleDeg = Number(document.getElementById('light-angle-slider').value);
+      const rough = Number(document.getElementById('roughness-slider').value);
+      document.getElementById('light-angle-val').textContent = `${angleDeg}°`;
+      document.getElementById('roughness-val').textContent = rough.toFixed(2);
+
+      const rad = angleDeg * Math.PI / 180;
+      const Lx = Math.cos(rad) * 0.82;
+      const Ly = Math.sin(rad) * 0.45 - 0.35;
+      const Lz = 0.65;
+      const Llen = Math.hypot(Lx, Ly, Lz);
+      const ldir = [Lx / Llen, Ly / Llen, Lz / Llen];
+
+      const fixedRad = 30 * Math.PI / 180;
+      const fLx = Math.cos(fixedRad) * 0.72;
+      const fLy = -0.42;
+      const fLz = 0.55;
+      const fLen = Math.hypot(fLx, fLy, fLz);
+      const fdir = [fLx / fLen, fLy / fLen, fLz / fLen];
+
+      const r = Math.min(W * 0.18, H * 0.31);
+      const cy = H * 0.48;
+      const cxLeft = W * 0.27;
+      const cxRight = W * 0.73;
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.beginPath();
+      ctx.moveTo(W / 2, 16);
+      ctx.lineTo(W / 2, H - 16);
+      ctx.stroke();
+
+      function renderSphere(cx, isBaked) {
+        const size = Math.ceil(r * 2);
+        const img = ctx.createImageData(size, size);
+        const d = img.data;
+        const base = [184, 102, 59];
+        const shininess = Math.pow(1 - rough, 2) * 160 + 6;
+        const specStrength = isBaked ? 0.55 : (1 - rough * 0.75) * 0.85;
+
+        for (let py = 0; py < size; py++) {
+          for (let px = 0; px < size; px++) {
+            const nx = (px - r) / r;
+            const ny = (py - r) / r;
+            const n2 = nx * nx + ny * ny;
+            if (n2 > 1) continue;
+            const nz = Math.sqrt(1 - n2);
+
+            const effDir = isBaked ? fdir : ldir;
+            const ndotl = Math.max(0, nx * effDir[0] + ny * effDir[1] + nz * effDir[2]);
+            const hx = effDir[0];
+            const hy = effDir[1];
+            const hz = effDir[2] + 1;
+            const hlen = Math.hypot(hx, hy, hz);
+            const ndoth = Math.max(0, (nx * hx + ny * hy + nz * hz) / hlen);
+            const spec = Math.pow(ndoth, isBaked ? 32 : shininess) * specStrength;
+
+            let amb = 0.16;
+            let tint = 0;
+            if (isBaked) {
+              const wrongDot = Math.max(0, nx * ldir[0] + ny * ldir[1] + nz * ldir[2]);
+              amb += wrongDot * 0.18;
+              tint = wrongDot * 22;
+            }
+            const idx = (py * size + px) * 4;
+            d[idx] = Math.min(255, base[0] * (amb + ndotl * 0.85) + spec * 245 + tint);
+            d[idx + 1] = Math.min(255, base[1] * (amb + ndotl * 0.85) + spec * 238 + tint * 0.6);
+            d[idx + 2] = Math.min(255, base[2] * (amb + ndotl * 0.85) + spec * 225);
+            d[idx + 3] = 255;
+          }
+        }
+        ctx.putImageData(img, Math.round((cx - r) * dpr), Math.round((cy - r) * dpr));
+      }
+
+      renderSphere(cxLeft, true);
+      renderSphere(cxRight, false);
+
+      const dotR = r + 16;
+      const sx = Math.cos(rad) * dotR;
+      const sy = Math.sin(rad) * dotR * 0.55 - 12;
+      [cxLeft, cxRight].forEach(cx => {
+        ctx.beginPath();
+        ctx.arc(cx + sx, cy + sy, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#F7C97E';
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 12px "Noto Sans SC", system-ui, sans-serif';
+      ctx.fillStyle = '#E08F7A';
+      ctx.fillText('✗ RGB 烘焙光照（阴影高光僵死）', cxLeft, H - 18);
+      ctx.fillStyle = '#87C9B9';
+      ctx.fillText('✓ 解耦 PBR 重光照（物理随光响应）', cxRight, H - 18);
+
+      ctx.font = '10px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillText('L_i 误入 albedo', cxLeft, 22);
+      ctx.fillText('f_r 独立于 L_i', cxRight, 22);
+    }
+
+    let topoAngle = 0.4;
+    function drawTopologyDemo() {
+      const canvas = document.getElementById('canvas-topo-demo');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      ctx.fillStyle = '#1E2426';
+      ctx.fillRect(0, 0, W, H);
+
+      const segU = Number(document.getElementById('topo-seg-slider').value);
+      const segV = Math.max(6, Math.round(segU * 0.75));
+      const quadRatio = Number(document.getElementById('topo-quad-slider').value) / 100;
+      const creativity = Number(document.getElementById('topo-creativity-slider').value);
+
+      document.getElementById('topo-seg-val').textContent = `${segU}`;
+      document.getElementById('topo-quad-val').textContent = `${Math.round(quadRatio * 100)}%`;
+      document.getElementById('topo-creativity-val').textContent = creativity.toFixed(2);
+
+      const R = 1.05;
+      const rr = 0.42;
+      const cosA = Math.cos(topoAngle);
+      const sinA = Math.sin(topoAngle);
+      const tilt = 0.55;
+      const cosT = Math.cos(tilt);
+      const sinT = Math.sin(tilt);
+      const scale = Math.min(W, H) * 0.28;
+
+      function proj(i, j) {
+        const u = (i / segU) * Math.PI * 2;
+        const v = (j / segV) * Math.PI * 2;
+        const noise = creativity * Math.sin(u * 3 + v * 2) * Math.cos(u * 2 - v * 3);
+        const rad = rr + noise * 0.45;
+        const x = (R + rad * Math.cos(v)) * Math.cos(u);
+        const y = (R + rad * Math.cos(v)) * Math.sin(u);
+        const z = rad * Math.sin(v);
+
+        const rx = x * cosA - y * sinA;
+        const ry0 = x * sinA + y * cosA;
+        const ry = ry0 * cosT - z * sinT;
+        const rz = ry0 * sinT + z * cosT;
+        const persp = 3.6 / (3.6 - rz * 0.7);
+        return [W / 2 + rx * scale * persp, H / 2 + ry * scale * persp, rz];
+      }
+
+      let totalFaces = 0;
+      let triCount = 0;
+      let quadCount = 0;
+
+      for (let i = 0; i < segU; i++) {
+        for (let j = 0; j < segV; j++) {
+          const p0 = proj(i, j);
+          const p1 = proj(i + 1, j);
+          const p2 = proj(i + 1, j + 1);
+          const p3 = proj(i, j + 1);
+          const hash = ((i * 73 + j * 197) % 100) / 100;
+          const isQuad = hash < quadRatio;
+          totalFaces++;
+          if (isQuad) quadCount++;
+          else triCount += 2;
+
+          const depthAlpha = Math.max(0.18, Math.min(0.95, (p0[2] + 1.5) / 2.6));
+          ctx.beginPath();
+          ctx.moveTo(p0[0], p0[1]);
+          ctx.lineTo(p1[0], p1[1]);
+          ctx.lineTo(p2[0], p2[1]);
+          ctx.lineTo(p3[0], p3[1]);
+          ctx.closePath();
+          ctx.strokeStyle = isQuad
+            ? `rgba(110, 198, 206, ${depthAlpha * 0.85})`
+            : `rgba(228, 152, 108, ${depthAlpha * 0.85})`;
+          ctx.lineWidth = isQuad ? 1.0 : 0.85;
+          ctx.stroke();
+
+          if (!isQuad) {
+            ctx.beginPath();
+            ctx.moveTo(p0[0], p0[1]);
+            ctx.lineTo(p2[0], p2[1]);
+            ctx.stroke();
+          }
+        }
+      }
+
+      document.getElementById('topo-stats-line').textContent =
+        `示意拓扑：四边面 ${quadCount} · 三角面 ${triCount} · 总面元 ${quadCount + triCount}（蓝=四边面 / 橙=三角面）`;
+    }
+
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('active', p.id === `tab-${tabId}`);
+      });
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        const active = b.dataset.tab === tabId;
+        b.className = `nav-btn whitespace-nowrap px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium transition-colors ${active ? 'bg-tealcg text-white' : 'text-graphite hover:bg-sand hover:text-ink'}`;
+      });
+
+      requestAnimationFrame(() => {
+        if (tabId === 'overview') {
+          initOverviewCharts();
+          drawLightingDemo();
+        } else if (tabId === 'material') {
+          initMaterialCharts();
+        } else if (tabId === 'geometry') {
+          initGeometryCharts();
+          drawTopologyDemo();
+        } else if (tabId === 'benchmarks') {
+          renderTrellisBench();
+          renderHy3dCharts();
+          initVramChart();
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.addEventListener('click', () => switchTab(b.dataset.tab));
+      });
+
+      document.getElementById('light-angle-slider').addEventListener('input', drawLightingDemo);
+      document.getElementById('roughness-slider').addEventListener('input', drawLightingDemo);
+
+      document.getElementById('btn-matfuse-reset').addEventListener('click', () => {
+        state.matfuseMasked = { diffuse: false, normal: false, roughness: false, specular: false };
+        renderMatFuseChannels();
+      });
+      document.getElementById('btn-matfuse-regen').addEventListener('click', () => {
+        state.matfuseSeed++;
+        renderMatFuseChannels();
+      });
+
+      document.querySelectorAll('.mat-filter-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.matFilter = b.dataset.filter;
+          document.querySelectorAll('.mat-filter-btn').forEach(x => {
+            x.className = `mat-filter-btn px-2.5 py-1 text-xs rounded-md ${x.dataset.filter === state.matFilter ? 'bg-ambercg text-white' : 'bg-sand text-graphite hover:text-ink'}`;
+          });
+          renderMatTable();
+        });
+      });
+
+      document.querySelectorAll('.geo-pillar-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.geoPillar = b.dataset.pillar;
+          renderGeoPillar();
+        });
+      });
+
+      ['topo-seg-slider', 'topo-quad-slider', 'topo-creativity-slider'].forEach(id => {
+        document.getElementById(id).addEventListener('input', drawTopologyDemo);
+      });
+
+      document.querySelectorAll('.trellis-task-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.trellisTask = b.dataset.task;
+          document.querySelectorAll('.trellis-task-btn').forEach(x => {
+            x.className = `trellis-task-btn px-3 py-1.5 rounded-md text-xs font-medium ${x.dataset.task === state.trellisTask ? 'bg-tealcg text-white' : 'text-graphite hover:text-ink'}`;
+          });
+          renderTrellisBench();
+        });
+      });
+
+      document.querySelectorAll('.dep-vram-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.depVram = Number(b.dataset.vram);
+          document.querySelectorAll('.dep-vram-btn').forEach(x => {
+            x.className = `dep-vram-btn px-2.5 py-1 text-xs rounded ${Number(x.dataset.vram) === state.depVram ? 'bg-tealcg text-white' : 'bg-white border border-line text-graphite'}`;
+          });
+          renderDeployTable();
+        });
+      });
+      document.getElementById('dep-need-pbr').addEventListener('change', e => {
+        state.depPbr = e.target.checked;
+        renderDeployTable();
+      });
+      document.getElementById('dep-need-global-mit').addEventListener('change', e => {
+        state.depGlobalOpen = e.target.checked;
+        renderDeployTable();
+      });
+
+      document.getElementById('lit-search').addEventListener('input', e => {
+        state.litQuery = e.target.value;
+        renderLiterature();
+      });
+      document.querySelectorAll('.lit-role-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.litRole = b.dataset.role;
+          document.querySelectorAll('.lit-role-btn').forEach(x => {
+            x.className = `lit-role-btn px-2.5 py-1.5 text-xs rounded-md ${x.dataset.role === state.litRole ? 'bg-tealcg text-white' : 'bg-sand text-graphite hover:text-ink'}`;
+          });
+          renderLiterature();
+        });
+      });
+      document.querySelectorAll('.lit-ev-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.litEvidence = b.dataset.ev;
+          document.querySelectorAll('.lit-ev-btn').forEach(x => {
+            x.className = `lit-ev-btn px-2 py-0.5 rounded ${x.dataset.ev === state.litEvidence ? 'bg-ink text-white' : 'bg-white border border-line text-graphite'}`;
+          });
+          renderLiterature();
+        });
+      });
+
+      document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+      document.getElementById('drawer-backdrop').addEventListener('click', closeDrawer);
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeDrawer();
+      });
+
+      window.addEventListener('resize', () => {
+        if (state.activeTab === 'overview') drawLightingDemo();
+        if (state.activeTab === 'geometry') drawTopologyDemo();
+      });
+    }
+
+    function initApp() {
+      renderCourseModules();
+      renderMatFuseChannels();
+      renderDreamMatSteps();
+      renderMatTable();
+      renderGeoPillar();
+      renderGeoTable();
+      renderDeployTable();
+      renderLiterature();
+      renderIndustry();
+      bindEvents();
+      initOverviewCharts();
+      drawLightingDemo();
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
